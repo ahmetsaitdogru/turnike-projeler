@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnike Projeleri</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --paper:#e9e5dd; --plate:#ffffff; --ink:#1d1a16; --ink-2:#605849;
+    --line:#cbc3b5; --line-2:#e0dacf; --accent:#8a5a2b; --accent-2:#2f6b5f;
+    --shadow:0 1px 2px rgba(29,26,22,.07), 0 10px 30px rgba(29,26,22,.11);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#14120f; --plate:#1d1a15; --ink:#f0eae0; --ink-2:#a79d8e;
+      --line:#38312a; --line-2:#29231d; --accent:#d59a5c; --accent-2:#5fbfae;
+      --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#14120f; --plate:#1d1a15; --ink:#f0eae0; --ink-2:#a79d8e;
+    --line:#38312a; --line-2:#29231d; --accent:#d59a5c; --accent-2:#5fbfae;
+    --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px rgba(0,0,0,.5);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.55;
+    font-family:"IBM Plex Sans", system-ui, sans-serif; }
+  .sheet { max-width:720px; margin:0 auto; padding:28px 16px 48px; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:20px; }
+  h1 { font-family:"IBM Plex Sans Condensed", sans-serif; font-weight:700; margin:0;
+    font-size:clamp(23px,4vw,32px); letter-spacing:-.01em; }
+  .sub { font-family:"IBM Plex Mono", monospace; font-size:11px; letter-spacing:.09em;
+    text-transform:uppercase; color:var(--ink-2); }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  a.card { display:block; text-decoration:none; color:inherit; background:var(--plate);
+    border:1px solid var(--line); box-shadow:var(--shadow); padding:15px 17px;
+    border-left:3px solid var(--accent-2); }
+  a.card:hover { border-left-color:var(--accent); }
+  a.card:focus-visible { outline:2px solid var(--accent-2); outline-offset:2px; }
+  .name { font-family:"IBM Plex Sans Condensed", sans-serif; font-weight:600; font-size:18px; }
+  .meta { font-family:"IBM Plex Mono", monospace; font-size:11.5px; color:var(--ink-2);
+    letter-spacing:.04em; margin-top:3px; }
+  footer { margin-top:28px; padding-top:12px; border-top:1px solid var(--line);
+    font-family:"IBM Plex Mono", monospace; font-size:11px; color:var(--ink-2); }
+</style>
+
+<div class="sheet">
+  <header>
+    <h1>Turnike projeleri</h1>
+    <div class="sub">3B model · telefonda ve bilgisayarda açılır</div>
+  </header>
+
+  <ul>
+    <li><a class="card" href="p/ahsap-koridor-8-turnike.html">
+      <div class="name">Ahşap koridor · 8 turnike</div>
+      <div class="meta">5.70 m bank · kapıdan banka kapalı geçiş · ahşap lamel duvar</div>
+    </a></li>
+    <li><a class="card" href="p/krom-korkuluk-2-turnike.html">
+      <div class="name">Krom korkuluklu koridor · 2 turnike</div>
+      <div class="meta">1.50 m koridor · boy dedektörü · kapıdan düz geçiş</div>
+    </a></li>
+  </ul>
+
+  <footer>Sürükle: döndür · Tekerlek veya iki parmak: yaklaş</footer>
+</div>
+</html>

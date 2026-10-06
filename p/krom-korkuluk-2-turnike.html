@@ -1,0 +1,427 @@
+<title>Krom Korkuluklu Koridor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --paper:#e9e5dd; --plate:#ffffff; --ink:#1d1a16; --ink-2:#605849;
+    --line:#cbc3b5; --line-2:#e0dacf; --accent:#8a5a2b; --accent-2:#2f6b5f;
+    --shadow:0 1px 2px rgba(29,26,22,.07), 0 10px 30px rgba(29,26,22,.11);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#14120f; --plate:#1d1a15; --ink:#f0eae0; --ink-2:#a79d8e;
+      --line:#38312a; --line-2:#29231d; --accent:#d59a5c; --accent-2:#5fbfae;
+      --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#14120f; --plate:#1d1a15; --ink:#f0eae0; --ink-2:#a79d8e;
+    --line:#38312a; --line-2:#29231d; --accent:#d59a5c; --accent-2:#5fbfae;
+    --shadow:0 1px 2px rgba(0,0,0,.55), 0 12px 34px rgba(0,0,0,.5);
+  }
+  * { box-sizing:border-box; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font-family:"IBM Plex Sans", system-ui, sans-serif; line-height:1.5; }
+  .sheet { max-width:1320px; height:100%; min-height:100dvh; margin:0 auto;
+    padding:16px 16px 18px; display:flex; flex-direction:column; gap:12px; }
+
+  header { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px;
+    border-bottom:2px solid var(--ink); padding-bottom:8px; }
+  header h1 { font-family:"IBM Plex Sans Condensed", sans-serif; font-weight:700;
+    font-size:clamp(21px,3.2vw,30px); margin:0; letter-spacing:-.01em; }
+  header .sub { font-family:"IBM Plex Mono", monospace; font-size:11px;
+    letter-spacing:.09em; text-transform:uppercase; color:var(--ink-2); }
+  header .tag { margin-left:auto; font-family:"IBM Plex Mono", monospace; font-size:11px;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--accent);
+    border:1px solid var(--accent); border-radius:2px; padding:3px 8px; white-space:nowrap; }
+
+  .viewer { background:var(--plate); border:1px solid var(--line); box-shadow:var(--shadow);
+    overflow:hidden; flex:1; min-height:0; display:flex; flex-direction:column; }
+  .stage { position:relative; width:100%; flex:1; min-height:300px; background:#dfe6ec;
+    touch-action:none; cursor:grab; }
+  .stage.drag { cursor:grabbing; }
+  .stage canvas { display:block; width:100%; height:100%; }
+  .hint { position:absolute; left:12px; bottom:10px; font-family:"IBM Plex Mono", monospace;
+    font-size:10.5px; letter-spacing:.07em; text-transform:uppercase;
+    color:#2a3b46; background:rgba(255,255,255,.72); padding:4px 9px; border-radius:2px;
+    pointer-events:none; }
+
+  .bar { display:flex; flex-wrap:wrap; gap:6px; padding:9px 11px; border-top:1px solid var(--line-2); }
+  .bar button { font:inherit; font-size:13px; padding:5px 11px; border:1px solid var(--line);
+    background:transparent; color:var(--ink); border-radius:3px; cursor:pointer; }
+  .bar button:hover { background:var(--line-2); }
+  .bar button.on { background:var(--accent-2); border-color:var(--accent-2); color:#fff; }
+  .bar button:focus-visible { outline:2px solid var(--accent-2); outline-offset:2px; }
+  .bar .gap { flex:1; }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+
+<div class="sheet">
+  <header>
+    <h1>Krom korkuluklu koridor</h1>
+    <span class="sub">2 turnike · boy dedektörü · kapıdan düz geçiş</span>
+    <span class="tag">3B model</span>
+  </header>
+
+  <div class="viewer">
+    <div class="stage" id="stage">
+      <canvas id="c"></canvas>
+      <div class="hint">Sürükle: döndür · Tekerlek / iki parmak: yaklaş</div>
+    </div>
+    <div class="bar">
+      <button data-view="iso" class="on">3/4</button>
+      <button data-view="gate">Kapıdan</button>
+      <button data-view="inside">Koridordan</button>
+      <button data-view="front">Önden</button>
+      <button data-view="top">Üstten</button>
+      <span class="gap"></span>
+      <button id="roof" class="on">Çatı</button>
+      <button id="ctx" class="on">Çevre</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const COL = {
+  steel:0x9aa0a6, steelDark:0x5f646b, chrome:0xc6cbd0, white:0xf3f4f6, black:0x15181c,
+  logo:0x2ab5b5, red:0xc0392b, redDark:0x8e2a1f,
+  frame:0x23262a, glass:0x8fa6b2, concrete:0xbdb9b0, asphalt:0x6f6f6d,
+  paving:0xc9c6bf, kerb:0xb4584a, deck:0x7d6049, render:0xeceae5,
+  tree:0x3f5d44, trunk:0x6b5443, detector:0xe8e8e6, detectorDark:0x3b4046
+};
+
+const canvas = document.getElementById('c');
+const stage  = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setClearColor(0xdfe6ec, 1);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xdfe6ec, 36, 78);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a0, 0.88));
+const sun = new THREE.DirectionalLight(0xfff8ef, 1.15);
+sun.position.set(-10, 16, 12); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left:-20, right:20, top:20, bottom:-20, near:1, far:70 });
+scene.add(sun);
+
+const EDGE = new THREE.LineBasicMaterial({ color:0x2a2119 });
+function solid(geo, color, o) {
+  o = o || {};
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({
+    color, transparent:o.opacity !== undefined, opacity:o.opacity === undefined ? 1 : o.opacity,
+    side:o.side || THREE.FrontSide }));
+  m.castShadow = o.shadow !== false; m.receiveShadow = true;
+  const g = new THREE.Group(); g.add(m);
+  if (o.edges !== false) g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 24), EDGE));
+  return g;
+}
+const box = (w,h,d,c,o) => solid(new THREE.BoxGeometry(w,h,d), c, o);
+const cyl = (r,h,c,o) => solid(new THREE.CylinderGeometry(r,r,h,(o&&o.seg)||12), c, o);
+const at = (o,x,y,z,r) => { o.position.set(x,y,z); if (r) o.rotation.y = r; return o; };
+
+// ---------- ground: the patterned concrete the yard is laid in ----------
+function paving() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#c9c6bf'; x.fillRect(0,0,256,256);
+  x.strokeStyle = '#b1aca2'; x.lineWidth = 2;
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) {   // irregular stone, not pavers
+    const px = c*42 + ((r%2)?21:0), py = r*42;
+    x.beginPath();
+    x.moveTo(px+4, py+20); x.lineTo(px+18, py+3); x.lineTo(px+38, py+9);
+    x.lineTo(px+40, py+30); x.lineTo(px+22, py+40); x.closePath(); x.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(26, 26);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(70, 70),
+    new THREE.MeshLambertMaterial({ map:t, color:0xffffff }));
+  m.rotation.x = -Math.PI/2; m.receiveShadow = true;
+  return m;
+}
+scene.add(paving());
+
+const gWorks = new THREE.Group();   // what we are selling
+const gRoof  = new THREE.Group();   // the canopy over the walk
+const gCtx   = new THREE.Group();   // what is already there
+scene.add(gWorks, gRoof, gCtx);
+
+// ---------- the product ----------
+function turnstile(x, z, armsSide, armLen) {
+  const g = new THREE.Group(), W = 0.21, D = 0.96, H = 1.0;
+  g.add(at(box(W,H,D,COL.steel), 0, H/2, 0));
+  g.add(at(box(W+0.012,0.045,D+0.012,COL.steelDark), 0, H+0.022, 0));
+  g.add(at(box(0.13,0.008,0.10,COL.black,{edges:false}), 0, H+0.05, D/2-0.17));
+  g.add(at(box(0.055,0.012,0.018,0x1b7a3a,{edges:false}), 0, H+0.056, D/2-0.11));
+  for (const s of [1,-1]) g.add(at(box(0.15,0.15,0.004,COL.logo,{edges:false}), 0, 0.62, s*(D/2+0.003)));
+  const s = armsSide === 'left' ? -1 : 1, L = armLen, R = Math.SQRT1_2;
+  const hub = new THREE.Vector3(s*(W/2+0.045), 0.90, 0);
+  const disc = cyl(0.075, 0.02, COL.chrome, {edges:false, seg:20});
+  disc.rotation.z = Math.PI/2; g.add(at(disc, s*(W/2+0.012), hub.y, hub.z));
+  for (const d of [[s,0,0],[0,-R,R],[0,-R,-R]]) {
+    const dir = new THREE.Vector3(d[0],d[1],d[2]);
+    const arm = cyl(0.019, L, COL.chrome, {edges:false, seg:10});
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), dir);
+    arm.position.copy(hub).addScaledVector(dir, L/2); g.add(arm);
+    const cap = solid(new THREE.SphereGeometry(0.021,10,8), COL.chrome, {edges:false});
+    cap.position.copy(hub).addScaledVector(dir, L); g.add(cap);
+  }
+  return at(g, x, 0, z);
+}
+
+// ---------- plan constants, all in metres ----------
+// The client's measurement: the pedestrian opening between the concrete pier and the cabin
+// is 1.20 m, but the walk itself is 1.50 m - the extra 0.30 is borrowed off the sliding
+// gate's run, so the left-hand rail passes the pier on its far side. 1.50 m is also exactly
+// what two turnstiles need, so the walk and the bank line up with no elbow between them.
+const PITCH = 0.70, BODY = 0.21, PANEL = 0.10;
+const CAB_X0 =  0.00, CAB_X1 = 3.00;      // guard cabin: its left face sets the whole plan
+const CAB_Z0 =  0.00, CAB_Z1 = 2.90;      // inside the yard, back wall on the boundary
+const COR_R  = CAB_X0, COR_W = 1.50;      // the walk, right-hand rail against the cabin
+const COR_L  = COR_R - COR_W;             // -1.50
+const OPENING = 1.20;                     // pier face to cabin face
+const PIER_X1 = COR_R - OPENING;          // -1.20, the pier's inner face
+const BANK_L = COR_L;
+const BANK_R = BANK_L + 2*PITCH + PANEL;  // 0.00 - the bank is the walk, to the centimetre
+const DET_Z  = 1.00 + 0.26;               // 1.00 m clear inside the gate
+const BANK_Z = DET_Z + 0.26 + 1.00 + 0.48;// another 1.00 m clear, then the turnstiles
+const GATE_Z = 0.00;                      // the boundary line
+const ROOF_Z1 = BANK_Z + 1.10;
+
+// the row sits 5 cm nearer the panel than the nominal slot: the room is there, and it
+// widens the far lane by the same amount
+const ROW_L = BANK_L + PANEL - 0.05;
+for (let i = 0; i < 2; i++) gWorks.add(turnstile(ROW_L + i*PITCH + BODY/2, BANK_Z, 'right', 0.454));
+{ // the tube that links the two heads
+  const a = ROW_L + BODY/2, b = ROW_L + PITCH + BODY/2;
+  const t = cyl(0.02, b - a + 0.3, COL.chrome, {edges:false, seg:10});
+  t.rotation.z = Math.PI/2;
+  gWorks.add(at(t, (a+b)/2, 0.98, BANK_Z - 0.05));
+}
+{ // control panel: 55 x 60 x 10, bolted to a square post that stands on the rail line,
+  // face turned towards the cabin
+  const g = new THREE.Group();
+  g.add(at(box(0.08, 1.74, 0.08, COL.chrome), 0, 0.87, 0));              // the post
+  g.add(at(box(0.10, 0.05, 0.10, COL.chrome, {edges:false}), 0, 1.745, 0));
+  for (const y of [1.18, 1.62])                                          // mounting brackets
+    g.add(at(box(0.11, 0.04, 0.05, COL.steelDark, {edges:false}), 0.055, y, 0));
+  g.add(at(box(0.10, 0.60, 0.55, COL.white), 0.095, 1.40, 0));
+  g.add(at(box(0.01, 0.25, 0.44, COL.red, {edges:false}), 0.148, 1.55, 0));
+  g.add(at(box(0.006, 0.08, 0.08, COL.logo, {edges:false}), 0.148, 1.31, 0.19));
+  gWorks.add(at(g, COR_L, 0, BANK_Z));
+}
+
+// ---------- chrome rail: posts, top rail, two mid rails ----------
+function chromeRail(x, z0, z1, rot) {
+  const g = new THREE.Group(), len = Math.abs(z1 - z0), H = 1.05;
+  const n = Math.max(1, Math.round(len / 1.25));
+  for (let i = 0; i <= n; i++) {
+    const p = cyl(0.025, H, COL.chrome, {edges:false, seg:14});
+    g.add(at(p, 0, H/2, -len/2 + (i*len)/n));
+    const cap = solid(new THREE.SphereGeometry(0.026, 12, 8), COL.chrome, {edges:false});
+    g.add(at(cap, 0, H, -len/2 + (i*len)/n));
+  }
+  for (const [y, r] of [[H - 0.03, 0.025], [0.70, 0.014], [0.38, 0.014]]) {
+    const bar = cyl(r, len, COL.chrome, {edges:false, seg:12});
+    bar.rotation.x = Math.PI/2;
+    g.add(at(bar, 0, y, 0));
+  }
+  return at(g, x, 0, (z0 + z1)/2, rot);
+}
+// both sides of the walk, from the boundary up to the turnstiles
+gWorks.add(chromeRail(COR_L, GATE_Z, BANK_Z, 0));
+gWorks.add(chromeRail(COR_R, GATE_Z, BANK_Z - 0.55, 0));
+
+// ---------- walk-through metal detector ----------
+{
+  const g = new THREE.Group(), CLEAR = 0.76, T = 0.18, D = 0.52, H = 2.05;
+  for (const s of [-1, 1]) {
+    g.add(at(box(T, H, D, COL.detector), s*(CLEAR + T)/2, H/2, 0));
+    // the dark inner face the coils sit behind
+    g.add(at(box(0.012, H - 0.22, D - 0.08, COL.detectorDark, {edges:false}),
+             s*(CLEAR/2 - 0.004), H/2, 0));
+    g.add(at(box(T + 0.05, 0.06, D + 0.05, COL.detectorDark, {edges:false}),
+             s*(CLEAR + T)/2, 0.03, 0));
+  }
+  g.add(at(box(CLEAR + 2*T, 0.28, D, COL.detector), 0, H + 0.14, 0));
+  g.add(at(box(0.34, 0.14, 0.01, COL.black, {edges:false}), 0, H + 0.15, D/2 + 0.006));
+  for (let i = 0; i < 6; i++)                       // the column of indicator lamps
+    g.add(at(box(0.03, 0.055, 0.008, i < 2 ? 0xd14b3a : 0x2fae5e, {edges:false}),
+             -(CLEAR/2 + T/2), 1.72 - i*0.11, D/2 + 0.005));
+  gWorks.add(at(g, (COR_L + COR_R)/2, 0, DET_Z));
+}
+
+// ---------- the canopy over the walk ----------
+function canopy(cx, cz, w, d, clear, bays, opt) {
+  const g = new THREE.Group(), P = 0.12, o = opt || {};
+  for (let i = 0; i <= bays; i++) {
+    const z = -d/2 + (i*d)/bays;
+    for (const sx of [-1, 1]) {
+      if (sx > 0 && o.rightFrom !== undefined && cz + z < o.rightFrom) continue;
+      g.add(at(box(P, clear, P, COL.frame), sx*(w/2 - P/2), clear/2, z));
+      const br = box(0.07, 0.07, 0.5, COL.frame);
+      br.rotation.x = Math.PI/4;
+      g.add(at(br, sx*(w/2 - P/2), clear - 0.2, z));
+    }
+  }
+  for (const sx of [-1, 1]) g.add(at(box(0.16, 0.20, d, COL.frame), sx*(w/2 - 0.08), clear + 0.10, 0));
+  const n = Math.max(2, Math.round(d / 0.80));
+  for (let i = 0; i <= n; i++) g.add(at(box(w, 0.09, 0.07, COL.frame), 0, clear + 0.25, -d/2 + (i*d)/n));
+  g.add(at(box(w + 0.26, 0.06, d + 0.26, COL.white), 0, clear + 0.33, 0));
+  g.add(at(box(w + 0.30, 0.10, 0.08, COL.frame), 0, clear + 0.33, d/2 + 0.15));
+  return at(g, cx, 0, cz);
+}
+// the right-hand edge lands on the cabin's face, so the canopy is fixed to its wall
+// rather than cutting across it
+gRoof.add(canopy((COR_L - 0.30 + COR_R)/2, (GATE_Z + ROOF_Z1)/2, COR_W + 0.30,
+                 ROOF_Z1 - GATE_Z, 2.60, 3, { rightFrom: CAB_Z1 + 0.10 }));
+
+// ---------- what is already there ----------
+// the black bar railing along the street, in runs either side of the gates
+function barFence(x0, x1, z) {
+  const g = new THREE.Group(), w = x1 - x0, H = 1.70;
+  for (const y of [0.12, H - 0.06]) g.add(at(box(w, 0.07, 0.05, COL.frame), 0, y, 0));
+  const n = Math.round(w / 0.12);
+  for (let i = 0; i <= n; i++)
+    g.add(at(box(0.025, H, 0.025, COL.frame, {edges:false}), -w/2 + (i*w)/n, H/2, 0));
+  const posts = Math.max(1, Math.round(w / 2.4));
+  for (let i = 0; i <= posts; i++) g.add(at(box(0.08, H + 0.08, 0.08, COL.frame), -w/2 + (i*w)/posts, (H + 0.08)/2, 0));
+  return at(g, (x0 + x1)/2, 0, z);
+}
+gCtx.add(barFence(-15.0, -7.90, GATE_Z));
+gCtx.add(barFence(CAB_X1, 12.0, GATE_Z));
+
+{ // sliding vehicle gate, closing against the pier
+  const vw = 6.40, g = new THREE.Group(), H = 1.70;
+  for (const y of [0.14, H - 0.04]) g.add(at(box(vw, 0.08, 0.06, COL.frame), 0, y, 0));
+  const n = Math.round(vw / 0.12);
+  for (let i = 0; i <= n; i++)
+    g.add(at(box(0.025, H - 0.10, 0.025, COL.frame, {edges:false}), -vw/2 + (i*vw)/n, H/2 + 0.05, 0));
+  for (const sx of [-1, 1]) g.add(at(box(0.09, H + 0.12, 0.09, COL.frame), sx*(vw/2 - 0.05), (H + 0.12)/2, 0));
+  for (const sx of [-1, 1]) g.add(at(cyl(0.085, 0.05, COL.steelDark, {edges:false, seg:14}), sx*(vw/2 - 0.40), 0.085, 0));
+  gCtx.add(at(g, COR_L - vw/2, 0, GATE_Z));
+  gCtx.add(at(box(0.26, 1.95, 0.26, COL.concrete), COR_L - vw - 0.18, 0.98, GATE_Z));  // parking post
+}
+{ // the concrete pier the gate shuts against: it sets the 1.20 m pedestrian opening
+  gCtx.add(at(box(PIER_X1 - COR_L, 1.55, 0.42, COL.concrete),
+              (COR_L + PIER_X1)/2, 0.775, GATE_Z - 0.06));
+}
+
+{ // guard cabin: dark frame, glazed upper half, red panel below - as built
+  const g = new THREE.Group(), W = CAB_X1 - CAB_X0, D = CAB_Z1 - CAB_Z0, H = 2.95;
+  g.add(at(box(W, H, D, COL.frame), 0, H/2, 0));
+  // red sign band, on the two faces that look at the yard and at the walk
+  g.add(at(box(W - 0.14, 1.05, 0.02, COL.red, {edges:false}), 0, 0.72, D/2 + 0.012));
+  g.add(at(box(0.02, 1.05, D - 0.14, COL.red, {edges:false}), -W/2 - 0.012, 0.72, 0));
+  g.add(at(box(0.52, 0.40, 0.01, COL.white, {edges:false}), -0.35, 0.95, D/2 + 0.024));
+  g.add(at(box(1.30, 0.13, 0.01, COL.white, {edges:false}), 0.15, 0.60, D/2 + 0.024));
+  // glazing
+  g.add(at(box(W - 0.22, 1.05, 0.02, COL.glass, {edges:false, opacity:0.72}), 0, 2.03, D/2 + 0.012));
+  g.add(at(box(0.02, 1.05, D - 0.22, COL.glass, {edges:false, opacity:0.72}), -W/2 - 0.012, 2.03, 0));
+  g.add(at(box(W - 0.22, 1.05, 0.02, COL.glass, {edges:false, opacity:0.72}), 0, 2.03, -D/2 - 0.012));
+  g.add(at(box(W + 0.16, 0.12, D + 0.16, COL.frame), 0, H + 0.06, 0));
+  gCtx.add(at(g, CAB_X0 + W/2, 0, CAB_Z0 + D/2));
+}
+
+{ // the street beyond, and the block of shops across it
+  gCtx.add(at(box(44, 0.02, 11, COL.asphalt, {edges:false, shadow:false}), -2, 0.01, GATE_Z - 6.6));
+  gCtx.add(at(box(44, 0.14, 0.5, COL.concrete, {edges:false, shadow:false}), -2, 0.07, GATE_Z - 1.15));
+  const shop = new THREE.Group(), W = 26, D = 9, H = 4.2;
+  shop.add(at(box(W, H, D, COL.render), 0, H/2, 0));
+  shop.add(at(box(W + 0.3, 0.3, D + 0.3, 0xd8d4cc), 0, H + 0.15, 0));
+  for (let i = 0; i < 7; i++)                       // shopfront glazing
+    shop.add(at(box(2.9, 2.1, 0.03, COL.glass, {edges:false, opacity:0.8}),
+                -W/2 + 2.4 + i*3.5, 1.35, D/2 + 0.02));
+  gCtx.add(at(shop, -5, 0, GATE_Z - 16.5));
+  const flat = new THREE.Group(), FW = 13, FD = 11, FH = 15;
+  flat.add(at(box(FW, FH, FD, 0xe3e0da), 0, FH/2, 0));
+  for (let f = 1; f < 5; f++) for (let i = 0; i < 4; i++)
+    flat.add(at(box(1.5, 1.3, 0.03, COL.glass, {edges:false, opacity:0.78}),
+                -FW/2 + 2.0 + i*3.0, 2.6 + f*2.9, FD/2 + 0.02));
+  gCtx.add(at(flat, -13, 0, GATE_Z - 21.5));
+}
+
+// ---------- orbit, hand-rolled so nothing else has to load ----------
+const target = new THREE.Vector3(-0.3, 1.2, 1.6);
+let theta = -0.63, phi = 1.13, radius = 12.5;
+const VIEWS = {
+  iso:    [-0.63, 1.13, 12.5, -0.30, 1.20, 1.6],
+  gate:   [3.1416, 1.545, 3.10, -0.75, 1.35, 2.2],  // standing in the opening, eye height
+  inside: [3.1416, 1.550, 2.30, -0.75, 1.30, 3.2],  // between detector and turnstiles
+  front:  [0.00, 1.300, 7.20, -0.75, 1.20, 2.4],
+  top:    [0.00, 0.10, 15.0, -0.40, 0.00, 1.4]
+};
+function place() {
+  phi = Math.max(0.09, Math.min(1.56, phi));
+  radius = Math.max(2.5, Math.min(45, radius));
+  camera.position.set(
+    target.x + radius * Math.sin(phi) * Math.sin(theta),
+    target.y + radius * Math.cos(phi),
+    target.z + radius * Math.sin(phi) * Math.cos(theta));
+  camera.lookAt(target);
+}
+let dragging = false, lastX = 0, lastY = 0, pinch = 0;
+stage.addEventListener('pointerdown', e => {
+  dragging = true; lastX = e.clientX; lastY = e.clientY;
+  stage.classList.add('drag'); stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  theta -= (e.clientX - lastX) * 0.0062;
+  phi   -= (e.clientY - lastY) * 0.0052;
+  lastX = e.clientX; lastY = e.clientY; place(); draw();
+});
+const stop = () => { dragging = false; stage.classList.remove('drag'); };
+stage.addEventListener('pointerup', stop);
+stage.addEventListener('pointercancel', stop);
+stage.addEventListener('wheel', e => {
+  e.preventDefault(); radius *= Math.exp(e.deltaY * 0.0011); place(); draw();
+}, { passive:false });
+stage.addEventListener('touchmove', e => {
+  if (e.touches.length !== 2) return;
+  e.preventDefault();
+  const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX,
+                       e.touches[0].clientY - e.touches[1].clientY);
+  if (pinch) { radius *= pinch / d; place(); draw(); }
+  pinch = d;
+}, { passive:false });
+stage.addEventListener('touchend', () => { pinch = 0; });
+
+for (const b of document.querySelectorAll('.bar button[data-view]')) {
+  b.onclick = () => {
+    document.querySelectorAll('.bar button[data-view]').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    const [t, p_, r, tx, ty, tz] = VIEWS[b.dataset.view];
+    theta = t; phi = p_; radius = r; target.set(tx, ty, tz);
+    if (b.dataset.view === 'top') {       // a plan only reads with the roof off
+      gRoof.visible = false; roofBtn.classList.remove('on');
+    }
+    place(); draw();
+  };
+}
+const roofBtn = document.getElementById('roof'), ctxBtn = document.getElementById('ctx');
+roofBtn.onclick = () => { gRoof.visible = !gRoof.visible; roofBtn.classList.toggle('on', gRoof.visible); draw(); };
+ctxBtn.onclick  = () => { gCtx.visible  = !gCtx.visible;  ctxBtn.classList.toggle('on', gCtx.visible);  draw(); };
+
+function draw() { renderer.render(scene, camera); }
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(r.width, r.height, false);
+  // On a narrow screen a fixed vertical angle crops the sides off, so widen it until the
+  // horizontal view is as broad as it is on a laptop. The model then fits on a phone too.
+  const a = r.width / r.height, BASE_FOV = 42, BASE_ASPECT = 1.55;
+  camera.fov = a >= BASE_ASPECT ? BASE_FOV
+    : 2 * Math.atan(Math.tan(BASE_FOV * Math.PI / 360) * BASE_ASPECT / a) * 180 / Math.PI;
+  camera.fov = Math.min(camera.fov, 86);
+  camera.aspect = a; camera.updateProjectionMatrix();
+  place(); draw();
+}
+addEventListener('resize', resize);
+new ResizeObserver(resize).observe(stage);
+resize();
+</script>
