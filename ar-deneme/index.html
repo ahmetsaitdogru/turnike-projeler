@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Turnikeyi yerinde gör</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf0;color:#141a1f;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 20px 40px}
+h1{font-size:32px;line-height:1.1;margin:0 0 4px}
+p{margin:0 0 16px}
+.model{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.go{display:block;padding:16px;border-radius:12px;background:#0f6680;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
+.go:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+/* iPhone, AR bağlantısının içinde yalnızca tek bir görsel ister; düğme yazısı bu yüzden CSS'ten gelir */
+#ios{position:relative;padding:0;overflow:hidden;background:none}
+#ios::after{content:"Kamerada aç";display:block;padding:16px;background:#0f6680}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:28px 0;font-variant-numeric:tabular-nums}
+dd{margin:0;font-weight:600}
+ol{padding-left:22px;margin:0}
+li{margin-bottom:8px}
+h2{font-size:20px;margin:0 0 8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Turnikeyi yerinde gör</h1>
+<p>Deneme sayfası, tek turnike</p>
+<img class="model" id="pic" src="turnike.jpg" alt="Tek turnikenin 3D görüntüsü">
+<a class="go" id="android" href="#" hidden>Kamerada aç</a>
+<a class="go" id="ios" rel="ar" href="turnike.usdz#allowsContentScaling=0" hidden><img class="model" src="turnike.jpg" alt="Turnikeyi kamerada aç"></a>
+<p id="msg" hidden></p>
+<dl>
+<dt>En, kol dahil</dt><dd>69 cm</dd>
+<dt>Boy, geçiş yönünde</dt><dd>118 cm</dd>
+<dt>Yükseklik</dt><dd>103 cm</dd>
+</dl>
+<h2>Nasıl denenir</h2>
+<ol>
+<li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
+<li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
+<li>Turnike görününce sürükleyip yerine koy.</li>
+<li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
+</ol>
+</main>
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const say = (t) => { $('msg').textContent = t; $('msg').hidden = false; };
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) {
+    // Scene Viewer modeli kendisi indirir: adres tam, HTTPS ve herkese açık olmalı
+    const page = location.href.split('#')[0];
+    const q = new URLSearchParams({ file: new URL('turnike.glb', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' });
+    $('android').href = 'intent://arvr.google.com/scene-viewer/1.1?' + q.toString().replace(/\+/g, '%20') +
+      '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
+      'S.browser_fallback_url=' + encodeURIComponent(page + '#desteklenmiyor') + ';end;';
+    $('android').hidden = false;
+    const failed = () => { if (location.hash === '#desteklenmiyor') say('Bu telefonda kamera görünümü açılamadı. Google uygulamasını güncelleyip yeniden dene.'); };
+    addEventListener('hashchange', failed);
+    failed();
+  } else if (document.createElement('a').relList.supports('ar')) {
+    $('pic').hidden = true;
+    $('ios').hidden = false;
+  } else if (/iphone|ipad/i.test(ua)) {
+    say('Bu sayfayı Safari ile aç.');
+  } else {
+    say('Bu sayfayı telefonundan aç. iPhone\'da Safari, Android\'de Chrome kullan.');
+  }
+}
+</script>
+</body>
+</html>
