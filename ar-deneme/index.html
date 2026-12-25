@@ -18,6 +18,8 @@ h2{font-size:22px;margin:0 0 8px}
 /* iPhone, AR bağlantısının içinde yalnızca tek bir görsel ister; düğme yazısı bu yüzden CSS'ten gelir */
 .go[href]::after{content:"Kamerada aç";display:block;padding:16px}
 .go:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+.walk{display:block;margin-top:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
+.walk:focus-visible{outline:3px solid #0f6680;outline-offset:3px}
 fieldset{display:flex;margin:0 0 12px;padding:4px;border:0;border-radius:12px;background:#d3dade}
 fieldset label{flex:1;position:relative;padding:10px;border-radius:9px;text-align:center;font-weight:600}
 fieldset input{position:absolute;inset:0;margin:0;opacity:0}
@@ -43,6 +45,7 @@ li{margin-bottom:8px}
 <label><input type="radio" name="proje-4" value="-kulubesiz">Kulübesiz</label>
 </fieldset>
 <a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="739" alt="4 turnikelik projenin 3D görüntüsü"></a>
+<a class="walk" href="yerlestir.html" hidden>Düğmelerle çevir ve sabitle</a>
 <dl>
 <dt>4 turnikelik sıra</dt><dd>3,10 m</dd>
 <dt>Turnike aksı</dt><dd>75 cm</dd>
@@ -58,6 +61,7 @@ li{margin-bottom:8px}
 <label><input type="radio" name="proje" value="-kulubesiz">Kulübesiz</label>
 </fieldset>
 <a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="739" alt="16 turnikelik projenin 3D görüntüsü"></a>
+<a class="walk" href="yerlestir.html?turnike=16" hidden>Düğmelerle çevir ve sabitle</a>
 <dl>
 <dt>16 turnikelik sıra</dt><dd>12,10 m</dd>
 <dt>Turnike aksı</dt><dd>75 cm</dd>
@@ -108,6 +112,7 @@ li{margin-bottom:8px}
     };
   } else if (/android/i.test(navigator.userAgent)) {
     // Scene Viewer dosyayı adresten indirir; resizable=false ölçüyü kilitler
+    for (const w of document.querySelectorAll('.walk')) w.hidden = false; // tarayıcı içi AR yalnız Android'de var
     const page = location.href.split('#')[0];
     link = (a) => {
       const query = Object.entries({ file: new URL(a.dataset.model + '.glb?v=3', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' })
@@ -132,6 +137,9 @@ li{margin-bottom:8px}
     img.src = a.dataset.model + '.jpg';
     img.alt = (radio.name === 'proje' ? '16' : '4') + ' turnikelik projenin 3D görüntüsü';
     for (const el of section.querySelectorAll('.cabin')) el.hidden = !!radio.value;
+    const walk = section.querySelector('.walk'), url = new URL(walk.href);
+    if (radio.value) url.searchParams.set('kulube', '0'); else url.searchParams.delete('kulube');
+    walk.href = url.href;
     if (link) link(a);
   }
   for (const radio of document.querySelectorAll('fieldset input')) {
