@@ -11,38 +11,52 @@ body{margin:0;background:#e9edf0;color:#141a1f;font:17px/1.5 system-ui,-apple-sy
 main{max-width:480px;margin:auto;padding:24px 20px 40px}
 h1{font-size:32px;line-height:1.1;margin:0 0 4px}
 p{margin:0 0 16px}
-.model{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.go{display:block;padding:16px;border-radius:12px;background:#0f6680;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
-.go:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+section{margin:0 0 36px}
+h2{font-size:22px;margin:0 0 8px}
+.model{display:block;width:100%;height:auto}
+.go{display:block;overflow:hidden;border-radius:12px;background:#0f6680;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
 /* iPhone, AR bağlantısının içinde yalnızca tek bir görsel ister; düğme yazısı bu yüzden CSS'ten gelir */
-#ios{position:relative;padding:0;overflow:hidden;background:none}
-#ios::after{content:"Kamerada aç";display:block;padding:16px;background:#0f6680}
-dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:28px 0;font-variant-numeric:tabular-nums}
+.go[href]::after{content:"Kamerada aç";display:block;padding:16px}
+.walk{display:block;margin-bottom:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
+.go:focus-visible,.walk:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:14px 0 0;font-variant-numeric:tabular-nums}
 dd{margin:0;font-weight:600}
 ol{padding-left:22px;margin:0}
 li{margin-bottom:8px}
-h2{font-size:20px;margin:0 0 8px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <h1>Turnikeyi yerinde gör</h1>
-<p>Deneme sayfası, tek turnike</p>
-<img class="model" id="pic" src="turnike.jpg" alt="Tek turnikenin 3D görüntüsü">
-<a class="go" id="android" href="#" hidden>Kamerada aç</a>
-<a class="go" id="ios" rel="ar" href="turnike.usdz#allowsContentScaling=0" hidden><img class="model" src="turnike.jpg" alt="Turnikeyi kamerada aç"></a>
+<p>Deneme sayfası</p>
 <p id="msg" hidden></p>
+<section>
+<h2>Projenin tamamı</h2>
+<a class="walk" id="walk" href="yerlestir.html" hidden>Yerleştir, sabitle, içinde gez</a>
+<a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="750" alt="16 turnike, çatı ve kulübenin 3D görüntüsü"></a>
+<dl>
+<dt>16 turnikelik sıra</dt><dd>11,30 m</dd>
+<dt>Çatı</dt><dd>12,00 × 7,31 m</dd>
+<dt>Çatı altı yükseklik</dt><dd>3,30 m</dd>
+<dt>Kulübeyle toplam en</dt><dd>15,71 m</dd>
+</dl>
+</section>
+<section>
+<h2>Tek turnike</h2>
+<a class="go" data-model="turnike"><img class="model" src="turnike.jpg" width="1200" height="1200" alt="Tek turnikenin 3D görüntüsü"></a>
 <dl>
 <dt>En, kol dahil</dt><dd>69 cm</dd>
 <dt>Boy, geçiş yönünde</dt><dd>118 cm</dd>
 <dt>Yükseklik</dt><dd>103 cm</dd>
 </dl>
+</section>
 <h2>Nasıl denenir</h2>
 <ol>
+<li>Projenin tamamı için en az 16 × 8 m açık bir alana çık.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
-<li>Turnike görününce sürükleyip yerine koy.</li>
+<li>Model görününce sürükleyip yerine koy, iki parmakla çevir.</li>
 <li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
 </ol>
 </main>
@@ -51,20 +65,25 @@ h2{font-size:20px;margin:0 0 8px}
   const $ = (id) => document.getElementById(id);
   const say = (t) => { $('msg').textContent = t; $('msg').hidden = false; };
   const ua = navigator.userAgent;
+  const links = document.querySelectorAll('[data-model]');
   if (/android/i.test(ua)) {
+    $('walk').hidden = false;
     // Scene Viewer modeli kendisi indirir: adres tam, HTTPS ve herkese açık olmalı
     const page = location.href.split('#')[0];
-    const q = new URLSearchParams({ file: new URL('turnike.glb', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' });
-    $('android').href = 'intent://arvr.google.com/scene-viewer/1.1?' + q.toString().replace(/\+/g, '%20') +
-      '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
-      'S.browser_fallback_url=' + encodeURIComponent(page + '#desteklenmiyor') + ';end;';
-    $('android').hidden = false;
+    for (const a of links) {
+      const q = new URLSearchParams({ file: new URL(a.dataset.model + '.glb', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' });
+      a.href = 'intent://arvr.google.com/scene-viewer/1.1?' + q.toString().replace(/\+/g, '%20') +
+        '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
+        'S.browser_fallback_url=' + encodeURIComponent(page + '#desteklenmiyor') + ';end;';
+    }
     const failed = () => { if (location.hash === '#desteklenmiyor') say('Bu telefonda kamera görünümü açılamadı. Google uygulamasını güncelleyip yeniden dene.'); };
     addEventListener('hashchange', failed);
     failed();
   } else if (document.createElement('a').relList.supports('ar')) {
-    $('pic').hidden = true;
-    $('ios').hidden = false;
+    for (const a of links) {
+      a.rel = 'ar';
+      a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
+    }
   } else if (/iphone|ipad/i.test(ua)) {
     say('Bu sayfayı Safari ile aç.');
   } else {
