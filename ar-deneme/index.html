@@ -36,6 +36,19 @@ li{margin-bottom:8px}
 <h1>Turnikeyi yerinde gör</h1>
 <p>Deneme sayfası</p>
 <p id="msg" hidden></p>
+<section class="ios" hidden>
+<h2>LogOS'tan örnek proje</h2>
+<p>3B Proje ayarları: kulübe yanı, 4 turnike, kemerli çatı, metal platform, dedektör.</p>
+<fieldset aria-label="Güvenlik kulübesi">
+<label><input type="radio" name="logos" value="" checked>Kulübeli</label>
+<label><input type="radio" name="logos" value="-kulubesiz">Kulübesiz</label>
+</fieldset>
+<a class="go" data-model="logos"><img class="model" src="logos.jpg" width="1200" height="739" alt="LogOS'tan gelen projenin 3D görüntüsü"></a>
+<dl>
+<dt class="cabin">Toplam en</dt><dd class="cabin">7,30 m</dd>
+<dt>Tabelanın üstüne yükseklik</dt><dd>4,20 m</dd>
+</dl>
+</section>
 <section>
 <h2>4 turnikelik proje</h2>
 <fieldset aria-label="Güvenlik kulübesi">
@@ -108,6 +121,7 @@ li{margin-bottom:8px}
     addEventListener('hashchange', failed);
     failed();
   } else if (document.createElement('a').relList.supports('ar')) {
+    for (const s of document.querySelectorAll('.ios')) s.hidden = false;
     link = (a) => {
       a.rel = 'ar';
       a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
@@ -123,7 +137,8 @@ li{margin-bottom:8px}
     const section = radio.closest('section'), a = section.querySelector('[data-model]'), img = a.querySelector('img');
     a.dataset.model = radio.name + radio.value;
     img.src = a.dataset.model + '.jpg';
-    img.alt = radio.name === 'proje' ? '16 turnikelik projenin 3D görüntüsü' : '4 turnikelik projenin 3D görüntüsü';
+    img.alt = { logos: "LogOS'tan gelen", proje: '16 turnikelik' }[radio.name] || '4 turnikelik';
+    img.alt += ' projenin 3D görüntüsü';
     for (const el of section.querySelectorAll('.cabin')) el.hidden = !!radio.value;
     for (const w of section.querySelectorAll('.walk')) {
       const url = new URL(w.href);
