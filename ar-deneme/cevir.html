@@ -19,7 +19,8 @@ ol{padding-left:22px;margin:24px 0}
 li{margin-bottom:8px}
 small{display:block;font-size:14px}
 a{color:#0f6680}
-#camera{position:fixed;inset:0;width:100%;height:100%}
+body.live{background:#141a1f}
+#camera{position:fixed;top:0;left:50%;transform:translateX(-50%)}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}
 #hint{margin:0;padding:12px 14px;border-radius:12px;background:rgba(20,26,31,.86);color:#fff}
 #tools{display:grid;gap:8px}
@@ -134,7 +135,10 @@ function onFloor(x, y) {
   const p = caster.ray.intersectPlane(floor, new THREE.Vector3());
   return p && p.distanceTo(camera.position) <= MAX_REACH ? p : null;
 }
-const fromScreen = (f) => onFloor((f.x / innerWidth) * 2 - 1, 1 - (f.y / innerHeight) * 2);
+function fromScreen(f) {
+  const r = $('camera').getBoundingClientRect();
+  return onFloor(((f.x - r.left) / r.width) * 2 - 1, 1 - ((f.y - r.top) / r.height) * 2);
+}
 
 $('put').addEventListener('click', () => {
   if (!target) return;
@@ -172,7 +176,7 @@ $('ui').addEventListener('pointermove', (e) => {
 for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('ui').addEventListener(t, (e) => fingers.delete(e.pointerId));
 
 function hintText() {
-  if (step === 'scan') return 'Telefonu zemine doğru tut, yavaşça ileri geri hareket ettir. Ölçü hesaplanıyor.';
+  if (step === 'scan') return 'Telefonu zemine doğru tut, yavaşça ileri geri hareket ettir. Ölçü hesaplanıyor.' + lens;
   if (!tracking) return 'Takip zayıfladı. Telefonu yavaşça zemine doğru gezdir.';
   if (step === 'locked') return 'Sabitlendi. İçine yürüyebilirsin.';
   if (step === 'adjust') return 'Çubukla çevir, parmağınla sürükleyip taşı. Yerine oturunca sabitle.';
@@ -192,14 +196,33 @@ function update() {
   if ($('hint').textContent !== t) $('hint').textContent = t;
 }
 
+// Ekranı doldurmak kamera görüntüsünün kenarlarını kesip yakınlaşmış gösterir; bu yüzden görüntünün tamamı gösterilir
+let shape = 16 / 9; // görüntünün uzun kenarı / kısa kenarı; kamera açılınca gerçek değeri yazılır
 function fitCanvas() {
+  const ratio = innerWidth < innerHeight ? 1 / shape : shape;
+  const w = Math.min(innerWidth, innerHeight * ratio), h = w / ratio;
   const k = Math.min(devicePixelRatio, 2);
-  $('camera').width = Math.round(innerWidth * k);
-  $('camera').height = Math.round(innerHeight * k);
+  const c = $('camera');
+  c.style.width = w + 'px';
+  c.style.height = h + 'px';
+  c.width = Math.round(w * k);
+  c.height = Math.round(h * k);
 }
+
+// 8th Wall iPhone'da ana kamerayı İngilizce adıyla ("Back Camera") arar, bulamazsa listedeki ikinci kamerayı açar.
+// Türkçe iPhone'da ad "Arka Kamera" olduğundan yakınlaştıran telefoto açılabilir; ad burada eşlenir
+const devices = navigator.mediaDevices;
+if (devices?.enumerateDevices) {
+  const list = devices.enumerateDevices.bind(devices);
+  devices.enumerateDevices = async () => (await list()).map((d) => (d.label.trim().toLocaleLowerCase('tr') === 'arka kamera'
+    ? { deviceId: d.deviceId, groupId: d.groupId, kind: d.kind, label: 'Back Camera' } : d));
+}
+let lens = ''; // açılan kameranın adı; yanlış kamera açılırsa ekrandan anlaşılır
+
 function fail(message) {
   XR8.stop();
   $('ui').hidden = $('camera').hidden = true;
+  document.body.classList.remove('live');
   document.querySelector('main').hidden = false;
   status('Kamera görünümü açılamadı: ' + message + ' Sayfayı yenileyip kamera ve hareket iznini kabul et.');
 }
@@ -220,7 +243,15 @@ const projectModule = {
     setStep('scan');
   },
   onUpdate: () => { if (camera) update(); },
-  onCameraStatusChange: ({ status: s }) => { if (s === 'failed') fail('kameraya ulaşılamadı.'); },
+  onCameraStatusChange: ({ status: s, stream }) => {
+    if (s === 'failed') fail('kameraya ulaşılamadı.');
+    const track = stream?.getVideoTracks?.()[0];
+    if (track) {
+      const { width, height, zoom } = track.getSettings();
+      if (width && height) { shape = Math.max(width, height) / Math.min(width, height); fitCanvas(); }
+      lens = ' Kamera: ' + track.label + ', ' + width + '×' + height + (zoom ? ', yakınlaştırma ' + zoom : '') + '.';
+    }
+  },
   onException: (e) => { console.error(e); fail((e?.message ?? e) + '.'); },
   listeners: [{
     event: 'reality.trackingstatus',
@@ -243,6 +274,7 @@ $('start').addEventListener('click', async () => {
   }
   document.querySelector('main').hidden = true;
   $('ui').hidden = $('camera').hidden = false;
+  document.body.classList.add('live');
   $('hint').textContent = 'Kamera açılıyor.';
   for (const id of ['put', 'turn', 'lock', 'unlock', 'again']) $(id).hidden = true;
   fitCanvas();
