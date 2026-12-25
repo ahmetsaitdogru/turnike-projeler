@@ -19,6 +19,12 @@ h2{font-size:22px;margin:0 0 8px}
 .go[href]::after{content:"Kamerada aç";display:block;padding:16px}
 .walk{display:block;margin-bottom:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
 .go:focus-visible,.walk:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+fieldset{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px;padding:0;border:0}
+legend{padding:0;margin-bottom:6px}
+label{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#fff;font-weight:600}
+label:has(:checked){background:#0f6680;color:#fff}
+label:has(:focus-visible){outline:3px solid #141a1f;outline-offset:2px}
+label input{position:absolute;opacity:0}
 dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:14px 0 0;font-variant-numeric:tabular-nums}
 dd{margin:0;font-weight:600}
 ol{padding-left:22px;margin:0}
@@ -34,6 +40,13 @@ li{margin-bottom:8px}
 <section>
 <h2>4 turnikelik proje</h2>
 <a class="walk" href="yerlestir.html" hidden>Yerleştir, sabitle, içinde gez</a>
+<fieldset id="side">
+<legend>Hangi taraftan görünsün?</legend>
+<label><input type="radio" name="side" value="proje-4" checked>Sokak</label>
+<label><input type="radio" name="side" value="proje-4-180">Bahçe</label>
+<label><input type="radio" name="side" value="proje-4-90">Sol</label>
+<label><input type="radio" name="side" value="proje-4-270">Sağ</label>
+</fieldset>
 <a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="750" alt="4 turnike, çatı ve kulübenin 3D görüntüsü"></a>
 <dl>
 <dt>4 turnikelik sıra</dt><dd>2,74 m</dd>
@@ -67,7 +80,8 @@ li{margin-bottom:8px}
 <li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 4,5 m, 16 turnikelik için 16 × 8 m gerekir.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
-<li>Model görününce sürükleyip yerine koy, iki parmakla çevir.</li>
+<li>Model görününce sürükleyip yerine koy. Çevirmek için iki parmağını modelin üstüne koy, aralığı bozmadan kapı kolu çevirir gibi döndür. Parmaklarını açıp kapatırsan büyür gibi olur, bırakınca gerçek ölçüsüne dönmeli.</li>
+<li>Model dönmüyorsa geri gel, başka bir taraf seç ve yeniden aç.</li>
 <li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
 </ol>
 </main>
@@ -77,29 +91,39 @@ li{margin-bottom:8px}
   const say = (t) => { $('msg').textContent = t; $('msg').hidden = false; };
   const ua = navigator.userAgent;
   const links = document.querySelectorAll('[data-model]');
+  let link = null; // bağlantıyı telefonun kendi AR görüntüleyicisine göre kurar
   if (/android/i.test(ua)) {
     for (const a of document.querySelectorAll('.walk')) a.hidden = false;
     // Scene Viewer modeli kendisi indirir: adres tam, HTTPS ve herkese açık olmalı
     const page = location.href.split('#')[0];
-    for (const a of links) {
+    link = (a) => {
       const q = new URLSearchParams({ file: new URL(a.dataset.model + '.glb', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' });
       a.href = 'intent://arvr.google.com/scene-viewer/1.1?' + q.toString().replace(/\+/g, '%20') +
         '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
         'S.browser_fallback_url=' + encodeURIComponent(page + '#desteklenmiyor') + ';end;';
-    }
+    };
     const failed = () => { if (location.hash === '#desteklenmiyor') say('Bu telefonda kamera görünümü açılamadı. Google uygulamasını güncelleyip yeniden dene.'); };
     addEventListener('hashchange', failed);
     failed();
   } else if (document.createElement('a').relList.supports('ar')) {
-    for (const a of links) {
+    link = (a) => {
       a.rel = 'ar';
       a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
-    }
+    };
   } else if (/iphone|ipad/i.test(ua)) {
     say('Bu sayfayı Safari ile aç.');
   } else {
     say('Bu sayfayı telefonundan aç. iPhone\'da Safari, Android\'de Chrome kullan.');
   }
+  if (link) links.forEach(link);
+  const showSide = () => {
+    const a = document.querySelector('[data-model^="proje-4"]');
+    a.dataset.model = document.querySelector('[name=side]:checked').value;
+    a.firstElementChild.src = a.dataset.model + '.jpg';
+    link?.(a);
+  };
+  $('side').addEventListener('change', showSide);
+  addEventListener('pageshow', showSide); // geri dönünce tarayıcı eski seçimi geri getirebilir
 }
 </script>
 </body>

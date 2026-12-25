@@ -24,8 +24,7 @@ li{margin-bottom:8px}
 #help a{color:#0f6680;font-weight:600}
 #details{overflow-wrap:anywhere;font-size:15px}
 [hidden]{display:none!important}
-#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));pointer-events:none}
-#ui>*{pointer-events:auto}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));touch-action:none}
 #hint{margin:0;padding:12px 14px;border-radius:12px;background:rgba(20,26,31,.86);color:#fff}
 #tools{display:grid;gap:8px}
 .pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -54,7 +53,7 @@ li{margin-bottom:8px}
 <li><span id="size"></span> Sokak tarafında dur.</li>
 <li>Telefonu yere doğru tutup yavaşça gezdir.</li>
 <li>Sıranın önce sol, sonra sağ ucunu işaretle. Uca yaklaştıkça yer daha doğru olur.</li>
-<li>Uzaktan bakıp ince ayar yap, sonra sabitle.</li>
+<li>Çevirmek için parmağını ekranda yana kaydır. Oklarla ince ayar yap, sonra sabitle.</li>
 <li>İçine yürüyüp gez. Yürürken önüne de bak, model gerçek engelleri kapatabilir.</li>
 </ol>
 </main>
@@ -66,6 +65,7 @@ li{margin-bottom:8px}
       <button data-move="left">Sola</button><button data-move="right">Sağa</button><button data-move="forward">Uzağa</button><button data-move="back">Yakına</button>
       <button data-move="ccw">Sola çevir</button><button data-move="cw">Sağa çevir</button><button data-move="up">Yukarı</button><button data-move="down">Aşağı</button>
     </div>
+    <button id="quarter">90° çevir</button>
     <button class="main" id="lock">Sabitle</button>
     <button id="unlock">İnce ayara dön</button>
     <div class="row"><button id="again">Yeniden hizala</button><button id="exit">Kapat</button></div>
@@ -98,7 +98,8 @@ const ROW_LENGTH = ROW.x1 - ROW.x0;
 $('photo').src = MODEL.file + '.jpg';
 $('size').textContent = gates + ' turnikelik sıra ' + metres(ROW_LENGTH) + '. En az ' + MODEL.area + ' açık alan seç.';
 const MAX_REACH = 40; // zemin tahminiyle en çok bu kadar uzağa işaretlenir (m)
-const STEP = { move: 0.05, turn: THREE.MathUtils.degToRad(0.5), lift: 0.01 };
+const STEP = { move: 0.05, turn: THREE.MathUtils.degToRad(1), lift: 0.01 };
+const DRAG_TURN = THREE.MathUtils.degToRad(0.25); // parmak yana 1 piksel kayınca
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -183,7 +184,7 @@ function setStep(next) {
   const marking = next === 'markA' || next === 'markB';
   $('mark').hidden = !marking;
   $('mark').textContent = next === 'markA' ? 'Sol ucu işaretle' : 'Sağ ucu işaretle';
-  $('pad').hidden = $('lock').hidden = next !== 'adjust';
+  $('pad').hidden = $('quarter').hidden = $('lock').hidden = next !== 'adjust';
   $('unlock').hidden = next !== 'locked';
   $('again').hidden = next === 'markA';
   markA.visible = next === 'markB';
@@ -193,7 +194,7 @@ function setStep(next) {
 function updateHint() {
   let t;
   if (lost) t = 'Takip kayboldu. Telefonu yavaşça gezdir.';
-  else if (step === 'adjust') t = markNote + ' İnce ayar yap, sonra sabitle.';
+  else if (step === 'adjust') t = markNote + ' Çevirmek için parmağını yana kaydır, sonra sabitle.';
   else if (step === 'locked') t = 'Sabitlendi. İçine yürüyebilirsin.';
   else if (!target) t = 'Telefonu yere doğru tutup yavaşça gezdir.';
   else {
@@ -221,6 +222,26 @@ $('mark').addEventListener('click', () => {
   renderer.shadowMap.needsUpdate = true;
   setStep('adjust');
 });
+$('quarter').addEventListener('click', () => { place.yaw += Math.PI / 2; applyPlace(); });
+// Boş alanda tek parmakla yana kaydırınca ya da iki parmakla çevirince proje kendi ortasında döner
+const fingers = new Map();
+$('ui').addEventListener('pointerdown', (e) => {
+  if (step === 'adjust' && !e.target.closest('button')) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+$('ui').addEventListener('pointermove', (e) => {
+  const old = fingers.get(e.pointerId);
+  if (!old || step !== 'adjust') return;
+  const now = { x: e.clientX, y: e.clientY };
+  if (fingers.size === 1) place.yaw += (now.x - old.x) * DRAG_TURN;
+  else {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const turn = Math.atan2(now.y - other.y, now.x - other.x) - Math.atan2(old.y - other.y, old.x - other.x);
+    place.yaw -= Math.atan2(Math.sin(turn), Math.cos(turn));
+  }
+  fingers.set(e.pointerId, now);
+  applyPlace();
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('ui').addEventListener(t, (e) => fingers.delete(e.pointerId));
 $('lock').addEventListener('click', () => { setStep('locked'); wantAnchors = true; });
 $('unlock').addEventListener('click', () => setStep('adjust'));
 $('again').addEventListener('click', () => setStep('markA'));
