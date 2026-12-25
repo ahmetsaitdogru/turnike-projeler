@@ -32,8 +32,19 @@ li{margin-bottom:8px}
 <p>Deneme sayfası</p>
 <p id="msg" hidden></p>
 <section>
-<h2>Projenin tamamı</h2>
-<a class="walk" id="walk" href="yerlestir.html" hidden>Yerleştir, sabitle, içinde gez</a>
+<h2>4 turnikelik proje</h2>
+<a class="walk" href="yerlestir.html" hidden>Yerleştir, sabitle, içinde gez</a>
+<a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="750" alt="4 turnike, çatı ve kulübenin 3D görüntüsü"></a>
+<dl>
+<dt>4 turnikelik sıra</dt><dd>2,74 m</dd>
+<dt>Çatı</dt><dd>3,48 × 3,44 m</dd>
+<dt>Çatı altı yükseklik</dt><dd>3,20 m</dd>
+<dt>Kulübeyle toplam en</dt><dd>7,22 m</dd>
+</dl>
+</section>
+<section>
+<h2>16 turnikelik proje</h2>
+<a class="walk" href="yerlestir.html?turnike=16" hidden>Yerleştir, sabitle, içinde gez</a>
 <a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="750" alt="16 turnike, çatı ve kulübenin 3D görüntüsü"></a>
 <dl>
 <dt>16 turnikelik sıra</dt><dd>11,30 m</dd>
@@ -53,7 +64,7 @@ li{margin-bottom:8px}
 </section>
 <h2>Nasıl denenir</h2>
 <ol>
-<li>Projenin tamamı için en az 16 × 8 m açık bir alana çık.</li>
+<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 4,5 m, 16 turnikelik için 16 × 8 m gerekir.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
 <li>Model görününce sürükleyip yerine koy, iki parmakla çevir.</li>
@@ -67,7 +78,7 @@ li{margin-bottom:8px}
   const ua = navigator.userAgent;
   const links = document.querySelectorAll('[data-model]');
   if (/android/i.test(ua)) {
-    $('walk').hidden = false;
+    for (const a of document.querySelectorAll('.walk')) a.hidden = false;
     // Scene Viewer modeli kendisi indirir: adres tam, HTTPS ve herkese açık olmalı
     const page = location.href.split('#')[0];
     for (const a of links) {

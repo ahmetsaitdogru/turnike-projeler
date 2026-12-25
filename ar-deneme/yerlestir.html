@@ -30,11 +30,11 @@ li{margin-bottom:8px}
 <body>
 <main>
 <h1>Projeyi yerleştir ve içinde gez</h1>
-<img src="proje.jpg" width="1200" height="750" alt="16 turnike, çatı ve kulübenin 3D görüntüsü">
+<img id="photo" src="proje-4.jpg" width="1200" height="750" alt="Projenin 3D görüntüsü">
 <p id="status">Model yükleniyor</p>
 <button class="main" id="start" disabled>Kamerayı aç</button>
 <ol>
-<li>Turnike sırası 11,30 m. Açık bir alanda, sokak tarafında dur.</li>
+<li><span id="size"></span> Sokak tarafında dur.</li>
 <li>Telefonu yere doğru tutup yavaşça gezdir.</li>
 <li>Sıranın önce sol, sonra sağ ucunu işaretle. Uca yaklaştıkça yer daha doğru olur.</li>
 <li>Uzaktan bakıp ince ayar yap, sonra sabitle.</li>
@@ -69,9 +69,17 @@ const $ = (id) => document.getElementById(id);
 const status = (t) => { $('status').textContent = t; };
 const metres = (v) => v.toFixed(2).replace('.', ',') + ' m';
 
-// Turnike sırasının modeldeki iki ucu (m): sokaktan bakınca sol uç -x, sağ uç +x; okul bahçesi -z yönünde
-const ROW = { x0: -7.505, x1: 3.795, z: -1.275 };
+// row: turnike sırasının modeldeki iki ucu (m); sokaktan bakınca sol uç -x, sağ uç +x; okul bahçesi -z yönünde
+const MODELS = {
+  4: { file: 'proje-4', area: '7,5 × 4,5 m', row: { x0: -3.19, x1: -0.452, z: 0.05 } },
+  16: { file: 'proje', area: '16 × 8 m', row: { x0: -7.505, x1: 3.795, z: -1.275 } },
+};
+const gates = new URLSearchParams(location.search).get('turnike') === '16' ? 16 : 4;
+const MODEL = MODELS[gates];
+const ROW = MODEL.row;
 const ROW_LENGTH = ROW.x1 - ROW.x0;
+$('photo').src = MODEL.file + '.jpg';
+$('size').textContent = gates + ' turnikelik sıra ' + metres(ROW_LENGTH) + '. En az ' + MODEL.area + ' açık alan seç.';
 const MAX_REACH = 40; // zemin tahminiyle en çok bu kadar uzağa işaretlenir (m)
 const STEP = { move: 0.05, turn: THREE.MathUtils.degToRad(0.5), lift: 0.01 };
 
@@ -325,7 +333,7 @@ async function init() {
     return;
   }
   try {
-    const gltf = await new GLTFLoader().loadAsync('proje.glb', (e) => { if (e.total) status('Model yükleniyor, %' + Math.min(100, Math.round((e.loaded / e.total) * 100))); });
+    const gltf = await new GLTFLoader().loadAsync(MODEL.file + '.glb', (e) => { if (e.total) status('Model yükleniyor, %' + Math.min(100, Math.round((e.loaded / e.total) * 100))); });
     gltf.scene.position.set(-(ROW.x0 + ROW.x1) / 2, 0, -ROW.z);
     gltf.scene.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
     project.add(gltf.scene);
