@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Projeyi çevir, kamerada aç</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#e9edf0;color:#141a1f;font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#hint{margin:0;text-align:center}
+#stage{flex:1;min-height:0;margin:0 -16px;touch-action:none;cursor:grab}
+#stage canvas{display:block}
+label{display:flex;justify-content:space-between;font-weight:600}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{display:block;width:100%;height:44px;margin:0 0 8px;accent-color:#0f6680}
+/* iPhone, AR bağlantısının içinde yalnızca tek bir görsel ister; düğme yazısı bu yüzden CSS'ten gelir */
+#open{display:block;position:relative;border-radius:12px;background:#0f6680;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
+#open::after{content:"Kamerada aç";display:block;padding:14px}
+#open:not([href]){background:#c3ccd3;color:#4a555e}
+#open:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+#open img{position:absolute;width:1px;height:1px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p id="hint" role="status">Model yükleniyor</p>
+<div id="stage"></div>
+<label for="angle">Yön <output id="degrees">0°</output></label>
+<input type="range" id="angle" min="-180" max="180" step="1" value="0">
+<a id="open"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></a>
+</main>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { turnUsdz } from './usdz-aci.js';
+
+const $ = (id) => document.getElementById(id);
+const NAME = new URLSearchParams(location.search).get('turnike') === '16' ? 'proje' : 'proje-4';
+const DRAG = 0.5; // parmak yana 1 piksel kayınca (derece)
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('stage').append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#e9edf0');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const sun = new THREE.DirectionalLight('#fff4e5', 2);
+sun.position.set(-8, 16, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.25 }));
+ground.receiveShadow = true;
+scene.add(sun, ground);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200);
+let model = null, radius = 1, middle = 1;
+
+// Kamera projenin tam karşısında durur. iPhone modeli açarken ön yüzünü kullanıcıya çeviriyor diye varsayıldı (Apple yazmıyor);
+// öyleyse ekrandaki yön AR'de de aynı olur
+function draw() {
+  const w = $('stage').clientWidth, h = $('stage').clientHeight;
+  if (!model || !w || !h) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  const half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const away = radius / Math.sin(Math.min(half, Math.atan(Math.tan(half) * camera.aspect)));
+  camera.position.set(0, middle + away * 0.22, away);
+  camera.lookAt(0, middle, 0);
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+}
+function setAngle(degrees) {
+  const d = Math.round(((degrees + 540) % 360 + 360) % 360 - 180);
+  $('angle').value = d;
+  $('degrees').textContent = d + '°';
+  if (model) model.rotation.y = THREE.MathUtils.degToRad(d);
+  draw();
+}
+
+const ios = document.createElement('a').relList.supports('ar');
+let usdz = null, url = null;
+function prepare() {
+  if (!ios || !usdz) return;
+  if (url) URL.revokeObjectURL(url);
+  url = URL.createObjectURL(new Blob([turnUsdz(usdz, $('angle').valueAsNumber)], { type: 'model/vnd.usdz+zip' }));
+  $('open').rel = 'ar';
+  $('open').download = NAME + '.usdz';
+  $('open').href = url + '#allowsContentScaling=0';
+}
+
+$('angle').addEventListener('input', () => setAngle($('angle').valueAsNumber));
+$('angle').addEventListener('change', prepare);
+let drag = null; // { id, x, angle }
+$('stage').addEventListener('pointerdown', (e) => {
+  if (drag) return;
+  drag = { id: e.pointerId, x: e.clientX, angle: $('angle').valueAsNumber };
+  $('stage').setPointerCapture(e.pointerId);
+});
+$('stage').addEventListener('pointermove', (e) => { if (drag?.id === e.pointerId) setAngle(drag.angle + (e.clientX - drag.x) * DRAG); });
+for (const t of ['pointerup', 'pointercancel']) $('stage').addEventListener(t, (e) => { if (drag?.id === e.pointerId) { drag = null; prepare(); } });
+new ResizeObserver(draw).observe($('stage'));
+
+try {
+  const [gltf, bytes] = await Promise.all([
+    new GLTFLoader().loadAsync(NAME + '.glb'),
+    ios ? fetch(NAME + '-aci.usdz').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }) : null,
+  ]);
+  model = gltf.scene;
+  usdz = bytes;
+  model.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
+  radius = Math.hypot(size.x, size.z) / 2;
+  middle = size.y / 2;
+  scene.add(model);
+  setAngle(0);
+  prepare();
+  $('hint').textContent = ios ? 'Parmağınla çevir. Kamerada bu yönde açılır.' : 'Kamerada açmak için bu sayfayı iPhone\'da Safari ile aç.';
+  $('open').hidden = !ios;
+} catch (e) {
+  console.error(e);
+  $('hint').textContent = 'Model yüklenemedi. Bağlantını kontrol edip sayfayı yenile.';
+}
+</script>
+</body>
+</html>
