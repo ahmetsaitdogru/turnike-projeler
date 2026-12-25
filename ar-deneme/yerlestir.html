@@ -17,6 +17,12 @@ button:disabled{background:#c3ccd3;color:#4a555e}
 button:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
 ol{padding-left:22px;margin:24px 0 0}
 li{margin-bottom:8px}
+#help{margin-top:16px;padding:16px;border-radius:12px;background:#fff}
+#help h2{font-size:20px;line-height:1.2;margin:0 0 8px}
+#help p{margin:0}
+#help ol{margin:12px 0}
+#help a{color:#0f6680;font-weight:600}
+#details{overflow-wrap:anywhere;font-size:15px}
 [hidden]{display:none!important}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));pointer-events:none}
 #ui>*{pointer-events:auto}
@@ -33,6 +39,17 @@ li{margin-bottom:8px}
 <img id="photo" src="proje-4.jpg" width="1200" height="750" alt="Projenin 3D görüntüsü">
 <p id="status">Model yükleniyor</p>
 <button class="main" id="start" disabled>Kamerayı aç</button>
+<section id="help" hidden>
+<h2>Kamera görünümü açılamadı</h2>
+<p>Google'ın AR hizmeti eksik, izin kapalı ya da telefon desteklenmiyor olabilir. Sırayla dene:</p>
+<ol>
+<li><a href="https://play.google.com/store/apps/details?id=com.google.ar.core">Google Play'de AR Hizmetleri'ni aç</a>. Yükle ya da Güncelle yazıyorsa ona dokun. "Cihazınız bu sürümle uyumlu değil" yazıyorsa bu telefon AR'yi desteklemiyor.</li>
+<li>Chrome'da adres çubuğunun solundaki simgeye dokun, İzinler'de artırılmış gerçeklik engelliyse izin ver.</li>
+<li>Bu sayfayı yenile ve Kamerayı aç'a yeniden dokun. Chrome yükleme ya da izin isterse kabul et.</li>
+</ol>
+<p>Yine açılmazsa bu ekranın görüntüsünü gönder:</p>
+<p id="details"></p>
+</section>
 <ol>
 <li><span id="size"></span> Sokak tarafında dur.</li>
 <li>Telefonu yere doğru tutup yavaşça gezdir.</li>
@@ -299,8 +316,23 @@ function draw(_, frame) {
   renderer.render(scene, camera);
 }
 
+// Chrome desteklenmeyen telefonu, eksik AR hizmetini ve reddedilen izni aynı hatayla bildirir; ayırt etmek için
+// telefon modeli ve hatanın ne kadar sürede geldiği gösterilir (hemen gelirse telefon desteklenmiyor ya da izin engelli)
+async function showHelp(error, ms) {
+  const d = await navigator.userAgentData?.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']).catch(() => null);
+  const browser = d?.fullVersionList?.filter((b) => !/not.?a.?brand/i.test(b.brand)).map((b) => b.brand + ' ' + b.version).join(', ');
+  $('details').textContent = [
+    'Telefon: ' + (d?.model || 'bilinmiyor'), 'Android: ' + (d?.platformVersion || 'bilinmiyor'), 'Tarayıcı: ' + (browser || navigator.userAgent),
+    'Süre: ' + (ms / 1000).toFixed(1).replace('.', ',') + ' sn', 'Hata: ' + error.name + ', ' + error.message,
+  ].join(' | ');
+  $('help').hidden = false;
+  $('help').scrollIntoView({ block: 'nearest' });
+}
+
 $('start').addEventListener('click', async () => {
   $('start').disabled = true;
+  $('help').hidden = true;
+  const asked = performance.now();
   try {
     const session = await navigator.xr.requestSession('immersive-ar', {
       requiredFeatures: ['hit-test', 'dom-overlay'], optionalFeatures: ['anchors'], domOverlay: { root: $('ui') },
@@ -323,7 +355,8 @@ $('start').addEventListener('click', async () => {
     renderer.xr.getSession()?.end();
     $('ui').hidden = true;
     $('start').disabled = false;
-    status(e.name === 'NotAllowedError' ? 'Kamera izni verilmedi. İzin verip yeniden dene.' : 'Kamera görünümü açılamadı: ' + e.message);
+    status('Model hazır.');
+    showHelp(e, performance.now() - asked);
   }
 });
 
