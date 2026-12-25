@@ -86,7 +86,7 @@ li{margin-bottom:8px}
 </section>
 <h2>Nasıl denenir</h2>
 <ol>
-<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 5 m, 16 turnikelik için 16,5 × 4 m (kulübesiz 13 × 4 m) gerekir. Ölçü kontrolü için tek turnike yeter.</li>
+<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 5 m (kulübesiz 4 × 5 m), 16 turnikelik için 16,5 × 4 m (kulübesiz 13 × 4 m) gerekir. Ölçü kontrolü için tek turnike yeter.</li>
 <li>Okulda kulübe varsa Kulübesiz'i seç, modeli mevcut kulübenin yanına hizala.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
@@ -110,7 +110,7 @@ li{margin-bottom:8px}
     // Scene Viewer dosyayı adresten indirir; resizable=false ölçüyü kilitler
     const page = location.href.split('#')[0];
     link = (a) => {
-      const query = Object.entries({ file: new URL(a.dataset.model + '.glb?v=2', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' })
+      const query = Object.entries({ file: new URL(a.dataset.model + '.glb?v=3', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' })
         .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
       a.href = 'intent://arvr.google.com/scene-viewer/1.1?' + query +
         '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
