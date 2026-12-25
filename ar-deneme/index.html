@@ -17,8 +17,7 @@ h2{font-size:22px;margin:0 0 8px}
 .go{display:block;overflow:hidden;border-radius:12px;background:#0f6680;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
 /* iPhone, AR bağlantısının içinde yalnızca tek bir görsel ister; düğme yazısı bu yüzden CSS'ten gelir */
 .go[href]::after{content:"Kamerada aç";display:block;padding:16px}
-.walk{display:block;margin-bottom:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
-.go:focus-visible,.walk:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+.go:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
 fieldset{display:flex;margin:0 0 12px;padding:4px;border:0;border-radius:12px;background:#d3dade}
 fieldset label{flex:1;position:relative;padding:10px;border-radius:9px;text-align:center;font-weight:600}
 fieldset input{position:absolute;inset:0;margin:0;opacity:0}
@@ -36,63 +35,58 @@ li{margin-bottom:8px}
 <h1>Turnikeyi yerinde gör</h1>
 <p>Deneme sayfası</p>
 <p id="msg" hidden></p>
-<section class="ios" hidden>
-<h2>LogOS'tan örnek proje</h2>
-<p>3B Proje ayarları: kulübe yanı, 4 turnike, kemerli çatı, metal platform, dedektör.</p>
-<fieldset aria-label="Güvenlik kulübesi">
-<label><input type="radio" name="logos" value="" checked>Kulübeli</label>
-<label><input type="radio" name="logos" value="-kulubesiz">Kulübesiz</label>
-</fieldset>
-<a class="go" data-model="logos"><img class="model" src="logos.jpg" width="1200" height="739" alt="LogOS'tan gelen projenin 3D görüntüsü"></a>
-<dl>
-<dt class="cabin">Toplam en</dt><dd class="cabin">7,30 m</dd>
-<dt>Tabelanın üstüne yükseklik</dt><dd>4,20 m</dd>
-</dl>
-</section>
 <section>
 <h2>4 turnikelik proje</h2>
+<p>LogOS 3B Proje'den: kemerli çatı, metal platform, dedektör.</p>
 <fieldset aria-label="Güvenlik kulübesi">
 <label><input type="radio" name="proje-4" value="" checked>Kulübeli</label>
 <label><input type="radio" name="proje-4" value="-kulubesiz">Kulübesiz</label>
 </fieldset>
-<a class="walk android" href="cevir.html" hidden>Kamerada çevir, sabitle, içinde gez</a>
-<a class="walk android" href="yerlestir.html" hidden>İki ucunu işaretleyip yerleştir</a>
-<a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="750" alt="4 turnike, çatı ve kulübenin 3D görüntüsü"></a>
+<a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="739" alt="4 turnikelik projenin 3D görüntüsü"></a>
 <dl>
-<dt>4 turnikelik sıra</dt><dd>2,74 m</dd>
-<dt>Çatı</dt><dd>3,48 × 3,44 m</dd>
+<dt>4 turnikelik sıra</dt><dd>3,10 m</dd>
+<dt>Turnike aksı</dt><dd>75 cm</dd>
 <dt>Çatı altı yükseklik</dt><dd>3,20 m</dd>
-<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">7,22 m</dd>
+<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">7,50 m</dd>
 </dl>
 </section>
 <section>
 <h2>16 turnikelik proje</h2>
+<p>LogOS 3B Proje'den: düz çatı, metal platform.</p>
 <fieldset aria-label="Güvenlik kulübesi">
 <label><input type="radio" name="proje" value="" checked>Kulübeli</label>
 <label><input type="radio" name="proje" value="-kulubesiz">Kulübesiz</label>
 </fieldset>
-<a class="walk android" href="cevir.html?turnike=16" hidden>Kamerada çevir, sabitle, içinde gez</a>
-<a class="walk android" href="yerlestir.html?turnike=16" hidden>İki ucunu işaretleyip yerleştir</a>
-<a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="750" alt="16 turnike, çatı ve kulübenin 3D görüntüsü"></a>
+<a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="739" alt="16 turnikelik projenin 3D görüntüsü"></a>
 <dl>
-<dt>16 turnikelik sıra</dt><dd>11,30 m</dd>
-<dt>Çatı</dt><dd>12,00 × 7,31 m</dd>
-<dt>Çatı altı yükseklik</dt><dd>3,30 m</dd>
-<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">15,71 m</dd>
+<dt>16 turnikelik sıra</dt><dd>12,10 m</dd>
+<dt>Turnike aksı</dt><dd>75 cm</dd>
+<dt>Çatı altı yükseklik</dt><dd>3,20 m</dd>
+<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">16,42 m</dd>
 </dl>
 </section>
 <section>
 <h2>Tek turnike</h2>
-<a class="go" data-model="turnike"><img class="model" src="turnike.jpg" width="1200" height="1200" alt="Tek turnikenin 3D görüntüsü"></a>
+<a class="go" data-model="turnike"><img class="model" src="turnike.jpg" width="900" height="802" alt="Tek turnikenin 3D görüntüsü"></a>
 <dl>
-<dt>En, kol dahil</dt><dd>69 cm</dd>
-<dt>Boy, geçiş yönünde</dt><dd>118 cm</dd>
-<dt>Yükseklik</dt><dd>103 cm</dd>
+<dt>Gövde genişliği</dt><dd>21 cm</dd>
+<dt>Kolla genişlik</dt><dd>66 cm</dd>
+<dt>Uzunluk</dt><dd>94 cm</dd>
+<dt>Yükseklik</dt><dd>100 cm</dd>
+</dl>
+</section>
+<section>
+<h2>Boy dedektörü</h2>
+<a class="go" data-model="dedektor"><img class="model" src="dedektor.jpg" width="900" height="802" alt="Boy dedektörünün 3D görüntüsü"></a>
+<dl>
+<dt>Dıştan dışa genişlik</dt><dd>82 cm</dd>
+<dt>Derinlik</dt><dd>33 cm</dd>
+<dt>Yükseklik</dt><dd>220 cm</dd>
 </dl>
 </section>
 <h2>Nasıl denenir</h2>
 <ol>
-<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 4,5 m (kulübesiz 4 × 4 m), 16 turnikelik için 16 × 8 m (kulübesiz 12,5 × 8 m) gerekir.</li>
+<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 5 m, 16 turnikelik için 16,5 × 4 m (kulübesiz 13 × 4 m) gerekir. Ölçü kontrolü için tek turnike yeter.</li>
 <li>Okulda kulübe varsa Kulübesiz'i seç, modeli mevcut kulübenin yanına hizala.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
@@ -104,32 +98,17 @@ li{margin-bottom:8px}
 {
   const $ = (id) => document.getElementById(id);
   const say = (t) => { $('msg').textContent = t; $('msg').hidden = false; };
-  const ua = navigator.userAgent;
   const links = document.querySelectorAll('[data-model]');
-  let link = null; // bağlantıyı telefonun kendi AR görüntüleyicisine göre kurar
-  if (/android/i.test(ua)) {
-    for (const a of document.querySelectorAll('.android')) a.hidden = false;
-    // Scene Viewer modeli kendisi indirir: adres tam, HTTPS ve herkese açık olmalı
-    const page = location.href.split('#')[0];
-    link = (a) => {
-      const q = new URLSearchParams({ file: new URL(a.dataset.model + '.glb', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' });
-      a.href = 'intent://arvr.google.com/scene-viewer/1.1?' + q.toString().replace(/\+/g, '%20') +
-        '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
-        'S.browser_fallback_url=' + encodeURIComponent(page + '#desteklenmiyor') + ';end;';
-    };
-    const failed = () => { if (location.hash === '#desteklenmiyor') say('Bu telefonda kamera görünümü açılamadı. Google uygulamasını güncelleyip yeniden dene.'); };
-    addEventListener('hashchange', failed);
-    failed();
-  } else if (document.createElement('a').relList.supports('ar')) {
-    for (const s of document.querySelectorAll('.ios')) s.hidden = false;
+  let link = null; // yalnız iPhone ve iPad'in kendi AR görüntüleyicisi
+  if (document.createElement('a').relList.supports('ar')) {
     link = (a) => {
       a.rel = 'ar';
       a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
     };
-  } else if (/iphone|ipad/i.test(ua)) {
+  } else if (/iphone|ipad/i.test(navigator.userAgent)) {
     say('Bu sayfayı Safari ile aç.');
   } else {
-    say('Bu sayfayı telefonundan aç. iPhone\'da Safari, Android\'de Chrome kullan.');
+    say('Bu sayfayı iPhone\'da Safari ile aç.');
   }
   if (link) links.forEach(link);
   // Kulübe seçimi: görsel, ölçüler ve AR dosyası birlikte değişir
@@ -137,14 +116,8 @@ li{margin-bottom:8px}
     const section = radio.closest('section'), a = section.querySelector('[data-model]'), img = a.querySelector('img');
     a.dataset.model = radio.name + radio.value;
     img.src = a.dataset.model + '.jpg';
-    img.alt = { logos: "LogOS'tan gelen", proje: '16 turnikelik' }[radio.name] || '4 turnikelik';
-    img.alt += ' projenin 3D görüntüsü';
+    img.alt = (radio.name === 'proje' ? '16' : '4') + ' turnikelik projenin 3D görüntüsü';
     for (const el of section.querySelectorAll('.cabin')) el.hidden = !!radio.value;
-    for (const w of section.querySelectorAll('.walk')) {
-      const url = new URL(w.href);
-      if (radio.value) url.searchParams.set('kulube', '0'); else url.searchParams.delete('kulube');
-      w.href = url.href;
-    }
     if (link) link(a);
   }
   for (const radio of document.querySelectorAll('fieldset input')) {
