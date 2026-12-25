@@ -90,7 +90,8 @@ li{margin-bottom:8px}
 <li>Okulda kulübe varsa Kulübesiz'i seç, modeli mevcut kulübenin yanına hizala.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
-<li>Model görününce sürükleyip yerine koy. Çevirmek için iki parmağını modelin üstüne koy, aralığı bozmadan kapı kolu çevirir gibi döndür. Parmaklarını açıp kapatırsan büyür gibi olur, bırakınca gerçek ölçüsüne dönmeli.</li>
+<li>Model görününce sürükleyip yerine koy. Çevirmek için iki parmağını modelin üstüne koy, aralığı bozmadan kapı kolu çevirir gibi döndür. iPhone'da parmaklarını açıp kapatırsan büyür gibi olur, bırakınca gerçek ölçüsüne dönmeli.</li>
+<li>Android'de kamera yerine yalnız 3B model açılıyorsa o telefon AR desteklemiyordur.</li>
 <li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
 </ol>
 </main>
@@ -99,16 +100,29 @@ li{margin-bottom:8px}
   const $ = (id) => document.getElementById(id);
   const say = (t) => { $('msg').textContent = t; $('msg').hidden = false; };
   const links = document.querySelectorAll('[data-model]');
-  let link = null; // yalnız iPhone ve iPad'in kendi AR görüntüleyicisi
+  let link = null; // telefonun kendi AR görüntüleyicisi
   if (document.createElement('a').relList.supports('ar')) {
     link = (a) => {
       a.rel = 'ar';
       a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
     };
+  } else if (/android/i.test(navigator.userAgent)) {
+    // Scene Viewer dosyayı adresten indirir; resizable=false ölçüyü kilitler
+    const page = location.href.split('#')[0];
+    link = (a) => {
+      const query = Object.entries({ file: new URL(a.dataset.model + '.glb?v=2', page).href, mode: 'ar_preferred', resizable: 'false', title: 'Turnike' })
+        .map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+      a.href = 'intent://arvr.google.com/scene-viewer/1.1?' + query +
+        '#Intent;scheme=https;package=com.google.android.googlequicksearchbox;action=android.intent.action.VIEW;' +
+        'S.browser_fallback_url=' + encodeURIComponent(page + '#acilmadi') + ';end;';
+    };
+    const failed = () => { if (location.hash === '#acilmadi') say('Kamera görünümü açılamadı. Google uygulamasını güncelleyip yeniden dene.'); };
+    addEventListener('hashchange', failed);
+    failed();
   } else if (/iphone|ipad/i.test(navigator.userAgent)) {
     say('Bu sayfayı Safari ile aç.');
   } else {
-    say('Bu sayfayı iPhone\'da Safari ile aç.');
+    say('Bu sayfayı telefonundan aç: iPhone\'da Safari, Android\'de Chrome.');
   }
   if (link) links.forEach(link);
   // Kulübe seçimi: görsel, ölçüler ve AR dosyası birlikte değişir
