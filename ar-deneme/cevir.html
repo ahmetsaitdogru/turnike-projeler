@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Projeyi kamerada çevir ve içinde gez</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9edf0;color:#141a1f;font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 20px 40px}
+h1{font-size:32px;line-height:1.1;margin:0 0 12px}
+img{display:block;width:100%;height:auto}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;min-height:52px;padding:10px 16px;background:#fff;color:#141a1f;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button.main{width:100%;background:#0f6680;color:#fff;font-size:19px}
+button:disabled{background:#c3ccd3;color:#4a555e}
+button:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+ol{padding-left:22px;margin:24px 0}
+li{margin-bottom:8px}
+small{display:block;font-size:14px}
+a{color:#0f6680}
+#camera{position:fixed;inset:0;width:100%;height:100%}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}
+#hint{margin:0;padding:12px 14px;border-radius:12px;background:rgba(20,26,31,.86);color:#fff}
+#tools{display:grid;gap:8px}
+#turn{padding:10px 14px 4px;border-radius:12px;background:#fff}
+#turn label{display:flex;justify-content:space-between;font-weight:600}
+input[type=range]{display:block;width:100%;height:44px;margin:0;accent-color:#0f6680;touch-action:none}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Projeyi kamerada çevir ve içinde gez</h1>
+<img id="photo" src="proje-4.jpg" width="1200" height="750" alt="Projenin 3D görüntüsü">
+<p id="status" role="status">Model yükleniyor</p>
+<button class="main" id="start" disabled>Kamerayı aç</button>
+<ol>
+<li><span id="size"></span> Telefonu dik tut.</li>
+<li>Kamera ve hareket izni istenirse kabul et.</li>
+<li>Telefonu zemine doğru tutup yavaşça ileri geri hareket ettir. Gerçek ölçü böyle bulunur.</li>
+<li>Halkayı projenin ön tarafının geleceği yere getir, "Buraya koy"a dokun.</li>
+<li>Alttaki çubukla çevir, parmağınla sürükleyip taşı. Yerine oturunca sabitle ve içine yürü. Yürürken önüne de bak.</li>
+</ol>
+<small>Kamera takibi: 8th Wall XR Engine, © 2026 Niantic Spatial, Inc. Tüm hakları saklıdır. <a href="https://github.com/8thwall/engine/blob/main/LICENSE">XR Engine lisansı ve garanti reddi</a> ile kullanılır.</small>
+</main>
+<canvas id="camera" hidden></canvas>
+<div id="ui" hidden>
+  <p id="hint" role="status"></p>
+  <div id="tools">
+    <button class="main" id="put">Buraya koy</button>
+    <div id="turn">
+      <label for="angle">Çevir <output id="degrees">0°</output></label>
+      <input type="range" id="angle" min="-180" max="180" step="1" value="0">
+    </div>
+    <button class="main" id="lock">Sabitle</button>
+    <button id="unlock">Çevir veya taşı</button>
+    <div class="row"><button id="again">Yeniden başla</button><button id="exit">Kapat</button></div>
+  </div>
+</div>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script async crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1.0.0/dist/xr.js" data-preload-chunks="slam"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+window.THREE = THREE; // 8th Wall sahneyi sayfadaki three.js ile kurar
+
+const $ = (id) => document.getElementById(id);
+const status = (t) => { $('status').textContent = t; };
+const metres = (v) => v.toFixed(2).replace('.', ',') + ' m';
+
+// depth: projenin sokak-bahçe derinliği (m); sokak tarafı modelde +z
+const MODELS = {
+  4: { file: 'proje-4', area: '7,5 × 4,5 m', depth: 4 },
+  16: { file: 'proje', area: '16 × 8 m', depth: 7.31 },
+};
+const gates = new URLSearchParams(location.search).get('turnike') === '16' ? 16 : 4;
+const MODEL = MODELS[gates];
+$('photo').src = MODEL.file + '.jpg';
+$('size').textContent = 'En az ' + MODEL.area + ' açık alan seç.';
+const MAX_REACH = 40; // en çok bu kadar uzağa konur (m)
+
+const project = new THREE.Group();
+project.visible = false;
+const sun = new THREE.DirectionalLight('#fff4e5', 2.2);
+sun.position.set(-8, 16, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0005;
+sun.shadow.normalBias = 0.03;
+Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 50 });
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(30, 24).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
+ground.receiveShadow = true;
+project.add(sun, sun.target, ground);
+const reticle = new THREE.Mesh(new THREE.RingGeometry(0.11, 0.16, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false }));
+reticle.renderOrder = 10;
+reticle.visible = false;
+
+let step = 'scan'; // scan -> put -> adjust -> locked
+let tracking = false; // telefon zemini ve gerçek ölçüyü buldu
+let camera = null;
+let target = null;
+let facing = 0; // çubuk 0 iken projenin sokak tarafı kullanıcıya bakar
+
+function setStep(next) {
+  step = next;
+  project.visible = next === 'adjust' || next === 'locked';
+  $('put').hidden = next !== 'put';
+  $('turn').hidden = $('lock').hidden = next !== 'adjust';
+  $('unlock').hidden = next !== 'locked';
+  $('again').hidden = next === 'scan';
+  fingers.clear();
+}
+function setAngle(degrees) {
+  const d = Math.round(((degrees + 540) % 360) - 180);
+  $('angle').value = d;
+  $('degrees').textContent = d + '°';
+  project.rotation.y = facing + THREE.MathUtils.degToRad(degrees);
+}
+
+// Ekrandaki noktadan (-1..1) zemine inen ışının değdiği yer; zemin y = 0
+const caster = new THREE.Raycaster();
+const floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function onFloor(x, y) {
+  caster.setFromCamera(new THREE.Vector2(x, y), camera);
+  const p = caster.ray.intersectPlane(floor, new THREE.Vector3());
+  return p && p.distanceTo(camera.position) <= MAX_REACH ? p : null;
+}
+const fromScreen = (f) => onFloor((f.x / innerWidth) * 2 - 1, 1 - (f.y / innerHeight) * 2);
+
+$('put').addEventListener('click', () => {
+  if (!target) return;
+  const away = target.clone().sub(camera.position).setY(0).normalize();
+  project.position.copy(target).addScaledVector(away, MODEL.depth / 2);
+  facing = Math.atan2(-away.x, -away.z);
+  setAngle(0);
+  setStep('adjust');
+});
+$('angle').addEventListener('input', () => setAngle($('angle').valueAsNumber));
+$('lock').addEventListener('click', () => setStep('locked'));
+$('unlock').addEventListener('click', () => setStep('adjust'));
+$('again').addEventListener('click', () => { tracking = false; setStep('scan'); XR8.XrController.recenter(); });
+$('exit').addEventListener('click', () => location.reload());
+
+// Tek parmak zeminde taşır, iki parmak çevirir; büyütme yoktur
+const fingers = new Map();
+$('ui').addEventListener('pointerdown', (e) => {
+  if (step === 'adjust' && !e.target.closest('#tools')) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+$('ui').addEventListener('pointermove', (e) => {
+  const old = fingers.get(e.pointerId);
+  if (!old || step !== 'adjust') return;
+  const now = { x: e.clientX, y: e.clientY };
+  if (fingers.size === 1) {
+    const a = fromScreen(old), b = fromScreen(now);
+    if (a && b) project.position.add(b.sub(a));
+  } else {
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    const turn = Math.atan2(now.y - other.y, now.x - other.x) - Math.atan2(old.y - other.y, old.x - other.x);
+    setAngle(THREE.MathUtils.radToDeg(project.rotation.y - facing - Math.atan2(Math.sin(turn), Math.cos(turn))));
+  }
+  fingers.set(e.pointerId, now);
+});
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('ui').addEventListener(t, (e) => fingers.delete(e.pointerId));
+
+function hintText() {
+  if (step === 'scan') return 'Telefonu zemine doğru tut, yavaşça ileri geri hareket ettir. Ölçü hesaplanıyor.';
+  if (!tracking) return 'Takip zayıfladı. Telefonu yavaşça zemine doğru gezdir.';
+  if (step === 'locked') return 'Sabitlendi. İçine yürüyebilirsin.';
+  if (step === 'adjust') return 'Çubukla çevir, parmağınla sürükleyip taşı. Yerine oturunca sabitle.';
+  // Ölçünün doğru bulunup bulunmadığı buradan anlaşılır: yükseklik gerçeğe uymuyorsa yeniden başlanır
+  return (target ? 'Halkayı projenin önüne getir. Uzaklık ' + metres(target.distanceTo(camera.position)) + '.' : 'Telefonu zemine doğru tut.') +
+    ' Telefon yerden ' + metres(camera.position.y) + ' yüksekte görünüyor. Gerçekte öyle değilse yeniden başla.';
+}
+function update() {
+  target = step === 'put' && tracking ? onFloor(0, 0) : null;
+  reticle.visible = !!target;
+  if (target) {
+    reticle.position.copy(target);
+    reticle.scale.setScalar(Math.max(1, target.distanceTo(camera.position) / 3));
+  }
+  $('put').disabled = !target;
+  const t = hintText();
+  if ($('hint').textContent !== t) $('hint').textContent = t;
+}
+
+function fitCanvas() {
+  const k = Math.min(devicePixelRatio, 2);
+  $('camera').width = Math.round(innerWidth * k);
+  $('camera').height = Math.round(innerHeight * k);
+}
+function fail(message) {
+  XR8.stop();
+  $('ui').hidden = $('camera').hidden = true;
+  document.querySelector('main').hidden = false;
+  status('Kamera görünümü açılamadı: ' + message + ' Sayfayı yenileyip kamera ve hareket iznini kabul et.');
+}
+
+const projectModule = {
+  name: 'proje',
+  onStart: () => {
+    const xr = XR8.Threejs.xrScene();
+    camera = xr.camera;
+    const { scene, renderer } = xr;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.add(project, reticle);
+    camera.position.set(0, 1.5, 0);
+    XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
+    setStep('scan');
+  },
+  onUpdate: () => { if (camera) update(); },
+  onCameraStatusChange: ({ status: s }) => { if (s === 'failed') fail('kameraya ulaşılamadı.'); },
+  onException: (e) => { console.error(e); fail((e?.message ?? e) + '.'); },
+  listeners: [{
+    event: 'reality.trackingstatus',
+    process: ({ detail }) => {
+      tracking = detail.status === 'NORMAL';
+      if (tracking && step === 'scan') setStep('put');
+    },
+  }],
+};
+
+$('start').addEventListener('click', async () => {
+  $('start').disabled = true;
+  // iPhone hareket iznini yalnız dokunma anında sorar
+  const ask = [window.DeviceMotionEvent, window.DeviceOrientationEvent].filter((E) => E?.requestPermission).map((E) => E.requestPermission());
+  const answers = await Promise.all(ask).catch(() => ['denied']);
+  if (answers.includes('denied')) {
+    status('Hareket izni verilmedi. Safari\'yi tamamen kapatıp sayfayı yeniden aç ve izni kabul et.');
+    $('start').disabled = false;
+    return;
+  }
+  document.querySelector('main').hidden = true;
+  $('ui').hidden = $('camera').hidden = false;
+  $('hint').textContent = 'Kamera açılıyor.';
+  for (const id of ['put', 'turn', 'lock', 'unlock', 'again']) $(id).hidden = true;
+  fitCanvas();
+  addEventListener('resize', fitCanvas);
+  XR8.XrController.configure({ scale: 'absolute' });
+  XR8.addCameraPipelineModules([
+    XR8.GlTextureRenderer.pipelineModule(), XR8.Threejs.pipelineModule(), XR8.XrController.pipelineModule(), projectModule,
+  ]);
+  XR8.run({ canvas: $('camera'), allowedDevices: XR8.XrConfig.device().MOBILE });
+});
+
+const engine = new Promise((done, failed) => {
+  if (window.XR8) done();
+  addEventListener('xrloaded', done, { once: true });
+  document.querySelector('script[src*="engine-binary"]').addEventListener('error', failed);
+});
+try {
+  const model = new GLTFLoader().loadAsync(MODEL.file + '.glb', (e) => { if (e.total) status('Model yükleniyor, %' + Math.min(100, Math.round((e.loaded / e.total) * 100))); });
+  const [{ scene }] = await Promise.all([model, engine]);
+  await XR8.loadChunk('slam');
+  scene.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+  project.add(scene);
+  if (XR8.XrDevice.isDeviceBrowserCompatible({ allowedDevices: XR8.XrConfig.device().MOBILE })) {
+    status('Model hazır.');
+    $('start').disabled = false;
+  } else status('Bu ekran telefonda açılır. iPhone\'da Safari, Android\'de Chrome kullan.');
+} catch (e) {
+  console.error(e);
+  status('Sayfa tam yüklenemedi. Bağlantını kontrol edip yenile.');
+}
+</script>
+</body>
+</html>
