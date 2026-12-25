@@ -19,12 +19,10 @@ h2{font-size:22px;margin:0 0 8px}
 .go[href]::after{content:"Kamerada aç";display:block;padding:16px}
 .walk{display:block;margin-bottom:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
 .go:focus-visible,.walk:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
-fieldset{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px;padding:0;border:0}
-legend{padding:0;margin-bottom:6px}
-label{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:12px;background:#fff;font-weight:600}
-label:has(:checked){background:#0f6680;color:#fff}
-label:has(:focus-visible){outline:3px solid #141a1f;outline-offset:2px}
-label input{position:absolute;opacity:0}
+#turn{margin-top:12px}
+#turn label{display:flex;justify-content:space-between;font-weight:600}
+#turn p{margin:0}
+input[type=range]{display:block;width:100%;height:48px;margin:0;accent-color:#0f6680}
 dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:14px 0 0;font-variant-numeric:tabular-nums}
 dd{margin:0;font-weight:600}
 ol{padding-left:22px;margin:0}
@@ -40,14 +38,12 @@ li{margin-bottom:8px}
 <section>
 <h2>4 turnikelik proje</h2>
 <a class="walk" href="yerlestir.html" hidden>Yerleştir, sabitle, içinde gez</a>
-<fieldset id="side">
-<legend>Hangi taraftan görünsün?</legend>
-<label><input type="radio" name="side" value="proje-4" checked>Sokak</label>
-<label><input type="radio" name="side" value="proje-4-180">Bahçe</label>
-<label><input type="radio" name="side" value="proje-4-90">Sol</label>
-<label><input type="radio" name="side" value="proje-4-270">Sağ</label>
-</fieldset>
 <a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="750" alt="4 turnike, çatı ve kulübenin 3D görüntüsü"></a>
+<div id="turn" hidden>
+<label for="angle">Projeyi çevir <output id="degrees">0°</output></label>
+<input type="range" id="angle" min="-180" max="180" step="1" value="0">
+<p>Önce açıyı ayarla, sonra Kamerada aç'a dokun.</p>
+</div>
 <dl>
 <dt>4 turnikelik sıra</dt><dd>2,74 m</dd>
 <dt>Çatı</dt><dd>3,48 × 3,44 m</dd>
@@ -81,10 +77,16 @@ li{margin-bottom:8px}
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
 <li>Model görününce sürükleyip yerine koy. Çevirmek için iki parmağını modelin üstüne koy, aralığı bozmadan kapı kolu çevirir gibi döndür. Parmaklarını açıp kapatırsan büyür gibi olur, bırakınca gerçek ölçüsüne dönmeli.</li>
-<li>Model dönmüyorsa geri gel, başka bir taraf seç ve yeniden aç.</li>
+<li>iPhone'da açı uymadıysa geri gel, çubukla değiştir ve yeniden aç.</li>
 <li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
 </ol>
 </main>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
 <script>
 {
   const $ = (id) => document.getElementById(id);
@@ -116,14 +118,48 @@ li{margin-bottom:8px}
     say('Bu sayfayı telefonundan aç. iPhone\'da Safari, Android\'de Chrome kullan.');
   }
   if (link) links.forEach(link);
-  const showSide = () => {
-    const a = document.querySelector('[data-model^="proje-4"]');
-    a.dataset.model = document.querySelector('[name=side]:checked').value;
-    a.firstElementChild.src = a.dataset.model + '.jpg';
-    link?.(a);
+}
+</script>
+<script type="module">
+// iPhone: seçilen açı, kamera açılmadan önce modelin içine yazılır; böylece her açı serbestçe seçilebilir
+if (document.createElement('a').relList.supports('ar')) {
+  const $ = (id) => document.getElementById(id);
+  const [THREE, { GLTFLoader }, { RoomEnvironment }, { turnUsdz }, bytes] = await Promise.all([
+    import('three'), import('three/addons/loaders/GLTFLoader.js'), import('three/addons/environments/RoomEnvironment.js'), import('./usdz-aci.js'),
+    fetch('proje-4-aci.usdz').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }),
+  ]);
+  const { scene: model } = await new GLTFLoader().loadAsync('proje-4.glb');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(800, 500, false);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#e9edf0');
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(model);
+  const camera = new THREE.PerspectiveCamera(42, 1.6, 0.1, 50);
+  camera.position.set(0, 2.6, 11);
+  camera.lookAt(0, 1.5, 0);
+
+  const link = document.querySelector('[data-model="proje-4"]');
+  let url = null;
+  const show = () => {
+    const angle = $('angle').valueAsNumber;
+    $('degrees').textContent = angle + '°';
+    model.rotation.y = THREE.MathUtils.degToRad(angle);
+    renderer.render(scene, camera);
+    link.firstElementChild.src = renderer.domElement.toDataURL('image/jpeg', 0.85);
   };
-  $('side').addEventListener('change', showSide);
-  addEventListener('pageshow', showSide); // geri dönünce tarayıcı eski seçimi geri getirebilir
+  const prepare = () => {
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(new Blob([turnUsdz(bytes, $('angle').valueAsNumber)], { type: 'model/vnd.usdz+zip' }));
+    link.download = 'proje-4.usdz';
+    link.href = url + '#allowsContentScaling=0';
+  };
+  $('angle').addEventListener('input', show);
+  $('angle').addEventListener('change', prepare);
+  show();
+  prepare();
+  $('turn').hidden = false;
 }
 </script>
 </body>
