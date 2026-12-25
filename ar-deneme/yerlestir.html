@@ -91,8 +91,13 @@ const MODELS = {
   4: { file: 'proje-4', area: '7,5 × 4,5 m', row: { x0: -3.19, x1: -0.452, z: 0.05 } },
   16: { file: 'proje', area: '16 × 8 m', row: { x0: -7.505, x1: 3.795, z: -1.275 } },
 };
-const gates = new URLSearchParams(location.search).get('turnike') === '16' ? 16 : 4;
-const MODEL = MODELS[gates];
+const WITHOUT_CABIN = {
+  4: { file: 'proje-4-kulubesiz', area: '4 × 4 m', row: { x0: -1.318, x1: 1.42, z: 0.2 } },
+  16: { file: 'proje-kulubesiz', area: '12,5 × 8 m', row: { x0: -5.65, x1: 5.65, z: -1.275 } },
+};
+const query = new URLSearchParams(location.search);
+const gates = query.get('turnike') === '16' ? 16 : 4;
+const MODEL = (query.get('kulube') === '0' ? WITHOUT_CABIN : MODELS)[gates];
 const ROW = MODEL.row;
 const ROW_LENGTH = ROW.x1 - ROW.x0;
 $('photo').src = MODEL.file + '.jpg';

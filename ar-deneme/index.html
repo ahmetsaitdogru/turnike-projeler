@@ -19,6 +19,11 @@ h2{font-size:22px;margin:0 0 8px}
 .go[href]::after{content:"Kamerada aç";display:block;padding:16px}
 .walk{display:block;margin-bottom:12px;padding:16px;border-radius:12px;background:#141a1f;color:#fff;font-weight:600;font-size:19px;text-align:center;text-decoration:none}
 .go:focus-visible,.walk:focus-visible{outline:3px solid #141a1f;outline-offset:3px}
+fieldset{display:flex;margin:0 0 12px;padding:4px;border:0;border-radius:12px;background:#d3dade}
+fieldset label{flex:1;position:relative;padding:10px;border-radius:9px;text-align:center;font-weight:600}
+fieldset input{position:absolute;inset:0;margin:0;opacity:0}
+fieldset label:has(:checked){background:#fff}
+fieldset label:has(:focus-visible){outline:3px solid #141a1f}
 dl{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:14px 0 0;font-variant-numeric:tabular-nums}
 dd{margin:0;font-weight:600}
 ol{padding-left:22px;margin:0}
@@ -33,7 +38,10 @@ li{margin-bottom:8px}
 <p id="msg" hidden></p>
 <section>
 <h2>4 turnikelik proje</h2>
-<a class="walk ios" href="dondur.html" hidden>Önce çevir, sonra kamerada aç</a>
+<fieldset aria-label="Güvenlik kulübesi">
+<label><input type="radio" name="proje-4" value="" checked>Kulübeli</label>
+<label><input type="radio" name="proje-4" value="-kulubesiz">Kulübesiz</label>
+</fieldset>
 <a class="walk android" href="cevir.html" hidden>Kamerada çevir, sabitle, içinde gez</a>
 <a class="walk android" href="yerlestir.html" hidden>İki ucunu işaretleyip yerleştir</a>
 <a class="go" data-model="proje-4"><img class="model" src="proje-4.jpg" width="1200" height="750" alt="4 turnike, çatı ve kulübenin 3D görüntüsü"></a>
@@ -41,12 +49,15 @@ li{margin-bottom:8px}
 <dt>4 turnikelik sıra</dt><dd>2,74 m</dd>
 <dt>Çatı</dt><dd>3,48 × 3,44 m</dd>
 <dt>Çatı altı yükseklik</dt><dd>3,20 m</dd>
-<dt>Kulübeyle toplam en</dt><dd>7,22 m</dd>
+<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">7,22 m</dd>
 </dl>
 </section>
 <section>
 <h2>16 turnikelik proje</h2>
-<a class="walk ios" href="dondur.html?turnike=16" hidden>Önce çevir, sonra kamerada aç</a>
+<fieldset aria-label="Güvenlik kulübesi">
+<label><input type="radio" name="proje" value="" checked>Kulübeli</label>
+<label><input type="radio" name="proje" value="-kulubesiz">Kulübesiz</label>
+</fieldset>
 <a class="walk android" href="cevir.html?turnike=16" hidden>Kamerada çevir, sabitle, içinde gez</a>
 <a class="walk android" href="yerlestir.html?turnike=16" hidden>İki ucunu işaretleyip yerleştir</a>
 <a class="go" data-model="proje"><img class="model" src="proje.jpg" width="1200" height="750" alt="16 turnike, çatı ve kulübenin 3D görüntüsü"></a>
@@ -54,7 +65,7 @@ li{margin-bottom:8px}
 <dt>16 turnikelik sıra</dt><dd>11,30 m</dd>
 <dt>Çatı</dt><dd>12,00 × 7,31 m</dd>
 <dt>Çatı altı yükseklik</dt><dd>3,30 m</dd>
-<dt>Kulübeyle toplam en</dt><dd>15,71 m</dd>
+<dt class="cabin">Kulübeyle toplam en</dt><dd class="cabin">15,71 m</dd>
 </dl>
 </section>
 <section>
@@ -68,11 +79,11 @@ li{margin-bottom:8px}
 </section>
 <h2>Nasıl denenir</h2>
 <ol>
-<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 4,5 m, 16 turnikelik için 16 × 8 m gerekir.</li>
+<li>Açık bir alana çık. 4 turnikelik proje için en az 7,5 × 4,5 m (kulübesiz 4 × 4 m), 16 turnikelik için 16 × 8 m (kulübesiz 12,5 × 8 m) gerekir.</li>
+<li>Okulda kulübe varsa Kulübesiz'i seç, modeli mevcut kulübenin yanına hizala.</li>
 <li>Kamerada aç düğmesine dokun, kamera iznini ver.</li>
 <li>Telefonu yavaşça gezdirerek zemini tanıt.</li>
 <li>Model görününce sürükleyip yerine koy. Çevirmek için iki parmağını modelin üstüne koy, aralığı bozmadan kapı kolu çevirir gibi döndür. Parmaklarını açıp kapatırsan büyür gibi olur, bırakınca gerçek ölçüsüne dönmeli.</li>
-<li>iPhone'da yönü önce ekranda ayarla, sonra kamerada aç.</li>
 <li>Yanına metre tutup yukarıdaki ölçülerle karşılaştır.</li>
 </ol>
 </main>
@@ -97,7 +108,6 @@ li{margin-bottom:8px}
     addEventListener('hashchange', failed);
     failed();
   } else if (document.createElement('a').relList.supports('ar')) {
-    for (const a of document.querySelectorAll('.ios')) a.hidden = false;
     link = (a) => {
       a.rel = 'ar';
       a.href = a.dataset.model + '.usdz#allowsContentScaling=0';
@@ -108,6 +118,24 @@ li{margin-bottom:8px}
     say('Bu sayfayı telefonundan aç. iPhone\'da Safari, Android\'de Chrome kullan.');
   }
   if (link) links.forEach(link);
+  // Kulübe seçimi: görsel, ölçüler ve AR dosyası birlikte değişir
+  function choose(radio) {
+    const section = radio.closest('section'), a = section.querySelector('[data-model]'), img = a.querySelector('img');
+    a.dataset.model = radio.name + radio.value;
+    img.src = a.dataset.model + '.jpg';
+    img.alt = radio.name === 'proje' ? '16 turnikelik projenin 3D görüntüsü' : '4 turnikelik projenin 3D görüntüsü';
+    for (const el of section.querySelectorAll('.cabin')) el.hidden = !!radio.value;
+    for (const w of section.querySelectorAll('.walk')) {
+      const url = new URL(w.href);
+      if (radio.value) url.searchParams.set('kulube', '0'); else url.searchParams.delete('kulube');
+      w.href = url.href;
+    }
+    if (link) link(a);
+  }
+  for (const radio of document.querySelectorAll('fieldset input')) {
+    radio.addEventListener('change', () => choose(radio));
+    if (radio.checked) choose(radio); // geri dönünce tarayıcı seçimi hatırlayabilir
+  }
 }
 </script>
 </body>

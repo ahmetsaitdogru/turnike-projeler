@@ -83,8 +83,13 @@ const MODELS = {
   4: { file: 'proje-4', area: '7,5 × 4,5 m', depth: 4 },
   16: { file: 'proje', area: '16 × 8 m', depth: 7.31 },
 };
-const gates = new URLSearchParams(location.search).get('turnike') === '16' ? 16 : 4;
-const MODEL = MODELS[gates];
+const WITHOUT_CABIN = {
+  4: { file: 'proje-4-kulubesiz', area: '4 × 4 m', depth: 3.44 },
+  16: { file: 'proje-kulubesiz', area: '12,5 × 8 m', depth: 7.31 },
+};
+const query = new URLSearchParams(location.search);
+const gates = query.get('turnike') === '16' ? 16 : 4;
+const MODEL = (query.get('kulube') === '0' ? WITHOUT_CABIN : MODELS)[gates];
 $('photo').src = MODEL.file + '.jpg';
 $('size').textContent = 'En az ' + MODEL.area + ' açık alan seç.';
 const MAX_REACH = 40; // en çok bu kadar uzağa konur (m)
